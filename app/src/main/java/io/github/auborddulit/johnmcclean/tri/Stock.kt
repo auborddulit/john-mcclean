@@ -50,6 +50,8 @@ data class MailTrie(
     val annonce: Boolean = false,
     /** Quand Claude a refusé ce mail pour la dernière fois, ou 0. */
     val refuseLe: Long = 0,
+    /** Rangé ailleurs ou supprimé : l'app ne le montre plus, mais garde l'avis donné, pour le rapport de tri. */
+    val parti: Boolean = false,
 ) {
     /** Une offre dont l'IA n'est pas assez sûre ne serait pas déplacée : elle est à vérifier. */
     val affichee: Categorie?
@@ -166,7 +168,7 @@ class Stock(private val base: AccesTri, private val coffre: CoffreFort) {
         val contenu = JSONObject().put("nom", m.nom).put("adresse", m.adresse).put("objet", m.objet).put("texte", m.texte)
             .putOpt("lien", m.lien?.name).putOpt("categorie", m.categorie?.name).put("score", m.score).put("raison", m.raison)
             .putOpt("origine", m.origine?.name).putOpt("avis", m.avis?.name)
-            .put("annonce", m.annonce).put("refuse", m.refuseLe)
+            .put("annonce", m.annonce).put("refuse", m.refuseLe).put("parti", m.parti)
         return Chiffre.fermer(::cle, "mail-${m.uid}", contenu.toString())?.let { LigneTri(m.uid, m.recu, it) }
     }
 
@@ -180,7 +182,7 @@ class Stock(private val base: AccesTri, private val coffre: CoffreFort) {
                 score = o.getDouble("score"), raison = o.getString("raison"),
                 origine = Origine.entries.firstOrNull { it.name == o.optString("origine") },
                 avis = Avis.entries.firstOrNull { it.name == o.optString("avis") },
-                annonce = o.optBoolean("annonce"), refuseLe = o.optLong("refuse"),
+                annonce = o.optBoolean("annonce"), refuseLe = o.optLong("refuse"), parti = o.optBoolean("parti"),
             )
         }
     } catch (_: JSONException) {

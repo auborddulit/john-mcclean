@@ -73,7 +73,7 @@ class Rappel(
 
     private fun prevenir() {
         if (bloquee(contexte)) return
-        val nouveaux = stock.mails().filter { it.groupe == Groupe.A_TRIER && !it.annonce }
+        val nouveaux = stock.mails().filter { it.groupe == Groupe.A_TRIER && !it.annonce && !it.parti }
         val arret = arret()
         if (nouveaux.isEmpty() && arret == null) return
         val (titre, texte) = message(nouveaux, arret)

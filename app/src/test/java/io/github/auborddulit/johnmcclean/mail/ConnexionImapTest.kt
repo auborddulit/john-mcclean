@@ -353,6 +353,34 @@ class ConnexionImapTest {
         assertEquals(3, relever(port, suite.copy(uidValidite = 12345)).mails.size)
     }
 
+    /** Ce que font Thunderbird et d'autres quand on range un mail : l'original reste là, caché, jusqu'au nettoyage. */
+    private fun marquerSupprimes(vararg objets: String) {
+        val boite = serveur!!.managers.imapHostManager.getInbox(serveur!!.userManager.getUser("contact@exemple.fr"))
+        boite.messages.filter { it.mimeMessage.subject in objets }.forEach { it.mimeMessage.setFlag(Flags.Flag.DELETED, true) }
+    }
+
+    @Test
+    fun `un mail range ailleurs, mais encore cache dans la boite, n'est pas montre`() {
+        val port = demarrer()
+        deposer(*Array(250) { "Subject: Mail $it\n\nBonjour" })
+        marquerSupprimes(*Array(230) { "Mail ${it + 15}" }, "Mail 249")
+        val debut = relever(port)
+        // Les 20 derniers visibles, même derrière beaucoup de mails cachés.
+        assertEquals(((248 downTo 245) + (14 downTo 0)).map { "Mail $it" }, debut.mails.map { it.objet })
+        assertEquals(debut.mails[0].uid + 1, debut.dernierUid)
+
+        val suite = Demande(debut.uidValidite, debut.dernierUid, suivis = debut.mails.map { it.uid }.toSet())
+        deposer("Subject: visible\n\nBonjour", "Subject: range\n\nBonjour")
+        marquerSupprimes("range", "Mail 14")
+        val fin = relever(port, suite)
+        assertEquals(listOf("visible"), fin.mails.map { it.objet })
+        assertEquals(setOf(debut.mails.single { it.objet == "Mail 14" }.uid), fin.disparus)
+        // Le mail caché ne sera pas relu à chaque passage.
+        assertEquals(fin.mails.single().uid + 1, fin.dernierUid)
+        val boite = serveur!!.managers.imapHostManager.getInbox(serveur!!.userManager.getUser("contact@exemple.fr"))
+        assertEquals(252, boite.messageCount)
+    }
+
     @Test
     fun `le texte lu s'arrete a 1500 caracteres`() {
         val port = demarrer()

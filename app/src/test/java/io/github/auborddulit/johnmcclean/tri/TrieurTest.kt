@@ -235,6 +235,21 @@ class TrieurTest {
     }
 
     @Test
+    fun `un mail juge puis range ailleurs n'est plus montre, mais son avis reste`() {
+        e.connecter()
+        e.lecture = { e.releve(e.mail(1, "a@exemple.com"), e.mail(2, "b@exemple.com")) }
+        passer()
+        e.stock.modifier(1) { it.copy(avis = Avis.GARDER) }
+        e.lecture = { e.releve(disparus = setOf(1)) }
+        passer()
+        assertEquals(setOf(1L, 2L), e.demandes[1].suivis)
+        assertEquals(listOf(2L), e.modele().mails!!.map { it.uid })
+        assertEquals(Avis.GARDER, e.trie(1).avis)
+        passer()
+        assertEquals(setOf(2L), e.demandes[2].suivis)
+    }
+
+    @Test
     fun `une autre boite repart de zero, le meme compte garde ses avis`() {
         e.connecter()
         e.lecture = { e.releve(e.mail(1, "a@exemple.com")) }

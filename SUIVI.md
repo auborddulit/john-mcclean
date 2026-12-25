@@ -92,6 +92,9 @@ Choix techniques :
 - Notification : deux alarmes d'Android sans autorisation spéciale, l'une à dix minutes près, l'autre
   pour un téléphone endormi (retard possible). Elle raconte les derniers passages sans se
   connecter. Téléphone éteint à l'heure dite : elle est rattrapée ensuite, un jour choisi.
+- Un mail marqué « supprimé » mais encore dans la boîte (Thunderbird et d'autres le cachent jusqu'au
+  nettoyage) est traité comme absent. Un mail jugé puis rangé ailleurs n'est plus montré ; son avis
+  reste, pour le rapport de l'étape 7.
 - `PassagesSurTelephoneTest` réussi sur Android 11 le 2026-12-25, ainsi qu'un passage et une
   notification app fermée. La demande d'autorisation (Android 13 et plus) reste à voir sur le téléphone.
 - En sombre, les panneaux du bas sont gris comme sur les maquettes (`fondFenetre`), et non plus noirs.

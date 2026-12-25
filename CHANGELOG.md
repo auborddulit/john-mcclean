@@ -1,5 +1,13 @@
 # Journal des changements · Changelog
 
+## 0.1 — 2026-12-25 · mails déjà rangés
+
+### Français
+- L'app ne montre plus les mails que tu as rangés ailleurs ou supprimés, même quand ta messagerie les laisse cachés dans la boîte de réception.
+
+### English
+- The app no longer shows emails you have filed elsewhere or deleted, even when your mail app leaves them hidden in the inbox.
+
 ## 0.1 — 2026-12-25 · étape 5
 
 ### Français
