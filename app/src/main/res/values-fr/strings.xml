@@ -4,8 +4,6 @@
     <string name="accueil_vide_titre">Aucune boîte mail</string>
     <string name="accueil_vide_texte">Ajoute ta boîte pour commencer. Rien n\'y sera modifié.</string>
     <string name="accueil_ajouter">Ajouter ma boîte mail</string>
-    <string name="accueil_connecte_titre">Boîte connectée</string>
-    <string name="accueil_connecte_texte">La lecture de tes mails arrive à la prochaine étape.</string>
     <string name="section_boite">Boîte mail</string>
     <string name="compte">Compte</string>
     <string name="compte_a_ajouter">À ajouter</string>
@@ -28,7 +26,7 @@
     <string name="compte_reussite">Connexion réussie · compte enregistré</string>
     <string name="compte_oublier">Oublier ce compte</string>
     <string name="compte_oublier_question">Oublier ce compte\u00A0?</string>
-    <string name="compte_oublier_effet">L\'adresse et le mot de passe seront effacés du téléphone. Ta boîte mail ne change pas.</string>
+    <string name="compte_oublier_effet">L\'adresse, le mot de passe et la liste des mails seront effacés du téléphone. Ta boîte mail ne change pas.</string>
     <string name="compte_oublier_oui">Oublier</string>
     <string name="compte_oublier_non">Annuler</string>
     <string name="compte_rien_enregistre">Rien n\'a été enregistré.</string>
@@ -55,4 +53,18 @@
     <string name="a_propos_signature">Yippee-ki-yay, démarcheur\u00A0!</string>
     <string name="a_propos_envoi">Elle se connecte seulement à ta boîte mail, sur le serveur que tu as réglé, par une liaison chiffrée. Rien n\'est envoyé ailleurs.</string>
     <string name="a_propos_version">%1$s · Quoi de neuf</string>
+
+    <string name="liste_vingt">Tes 20 derniers mails · lecture seule</string>
+    <string name="liste_derniers">Tes derniers mails · lecture seule</string>
+    <string name="liste_ancienne">Dernière lecture\u00A0: %1$s</string>
+    <string name="liste_en_cours">Lecture de tes mails…</string>
+    <string name="liste_vide_titre">Aucun mail</string>
+    <string name="liste_vide_texte">Ta boîte de réception est vide.</string>
+    <string name="liste_actualiser">Actualiser</string>
+    <string name="liste_reessayer">Réessayer</string>
+    <string name="liste_voir_compte">Voir le compte</string>
+    <string name="liste_intact">Tes mails ne sont pas touchés.</string>
+    <string name="mail_sans_objet">(sans objet)</string>
+    <string name="mail_sans_expediteur">Expéditeur inconnu</string>
+    <string name="date_hier">hier</string>
 </resources>

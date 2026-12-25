@@ -52,9 +52,13 @@ class CoffreFort(contexte: Context, private val cle: () -> SecretKey = ::cleDuTe
 
     fun effacer(nom: String): Boolean = fichier.edit().remove(nom).commit()
 
-    private companion object {
-        const val ALGORITHME = "AES/GCM/NoPadding"
-        const val TAILLE_IV = 12
+    companion object {
+        /** Les secrets rangés ici : le compte (avec son mot de passe) et les derniers mails lus. */
+        const val COMPTE = "compte"
+        const val MAILS = "mails"
+
+        private const val ALGORITHME = "AES/GCM/NoPadding"
+        private const val TAILLE_IV = 12
     }
 }
 

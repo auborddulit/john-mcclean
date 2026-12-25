@@ -12,8 +12,6 @@
     <string name="accueil_vide_titre">No mailbox yet</string>
     <string name="accueil_vide_texte">Add your mailbox to get started. Nothing in it will be changed.</string>
     <string name="accueil_ajouter">Add my mailbox</string>
-    <string name="accueil_connecte_titre">Mailbox connected</string>
-    <string name="accueil_connecte_texte">Reading your mail comes in the next step.</string>
     <string name="section_boite">Mailbox</string>
     <string name="compte">Account</string>
     <string name="compte_a_ajouter">Not set up</string>
@@ -36,7 +34,7 @@
     <string name="compte_reussite">Connected · account saved</string>
     <string name="compte_oublier">Forget this account</string>
     <string name="compte_oublier_question">Forget this account?</string>
-    <string name="compte_oublier_effet">Your address and password will be erased from the phone. Your mailbox will not change.</string>
+    <string name="compte_oublier_effet">Your address, your password and the list of emails will be erased from the phone. Your mailbox will not change.</string>
     <string name="compte_oublier_oui">Forget</string>
     <string name="compte_oublier_non">Cancel</string>
     <string name="compte_rien_enregistre">Nothing was saved.</string>
@@ -63,4 +61,18 @@
     <string name="a_propos_signature">Yippee-ki-yay, marketer!</string>
     <string name="a_propos_envoi">It only connects to your mailbox, on the server you set, over an encrypted connection. Nothing is sent anywhere else.</string>
     <string name="a_propos_version">%1$s · What’s new</string>
+
+    <string name="liste_vingt">Your 20 latest emails · read only</string>
+    <string name="liste_derniers">Your latest emails · read only</string>
+    <string name="liste_ancienne">Last read: %1$s</string>
+    <string name="liste_en_cours">Reading your mail…</string>
+    <string name="liste_vide_titre">No email</string>
+    <string name="liste_vide_texte">Your inbox is empty.</string>
+    <string name="liste_actualiser">Refresh</string>
+    <string name="liste_reessayer">Try again</string>
+    <string name="liste_voir_compte">View account</string>
+    <string name="liste_intact">Your mailbox has not been changed.</string>
+    <string name="mail_sans_objet">(no subject)</string>
+    <string name="mail_sans_expediteur">Unknown sender</string>
+    <string name="date_hier">yesterday</string>
 </resources>

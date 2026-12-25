@@ -1,5 +1,17 @@
 # Journal des changements · Changelog
 
+## 0.1 — 2026-12-25 · étape 3
+
+### Français
+- L'accueil affiche tes 20 derniers mails : expéditeur, date, objet et début du texte. Aucun n'est marqué comme lu.
+- L'app relit la boîte à chaque ouverture. La dernière liste reste sur le téléphone, chiffrée, et s'affiche même sans réseau.
+- « Oublier ce compte » efface aussi cette liste.
+
+### English
+- The home screen shows your 20 latest emails: sender, date, subject and the start of the text. None is marked as read.
+- The app reads the mailbox each time you open it. The last list stays on the phone, encrypted, and shows even without a network.
+- “Forget this account” also erases that list.
+
 ## 0.1 — 2026-12-25 · étape 2
 
 ### Français

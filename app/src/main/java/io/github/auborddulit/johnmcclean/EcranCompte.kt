@@ -1,6 +1,5 @@
 package io.github.auborddulit.johnmcclean
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -32,16 +31,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import io.github.auborddulit.kit.Aide
 import io.github.auborddulit.kit.BoutonPrincipal
 import io.github.auborddulit.kit.Carte
 import io.github.auborddulit.kit.EnTeteSecondaire
@@ -121,7 +116,7 @@ fun EcranCompte(modele: CompteViewModel, onRetour: () -> Unit) {
                         )
                     }
                 }
-                modele.probleme?.let { Encadre(it) }
+                modele.probleme?.let { Encadre(it, stringResource(R.string.compte_rien_enregistre), Modifier.padding(top = 20.dp)) }
                 BoutonPrincipal(
                     stringResource(if (modele.enCours) R.string.compte_en_cours else R.string.compte_tester),
                     onClick = { focus.clearFocus(); modele.enregistrerEtTester() },
@@ -158,35 +153,4 @@ fun EcranCompte(modele: CompteViewModel, onRetour: () -> Unit) {
             },
         )
     }
-}
-
-/** Ce qui s'est passé, puis quoi faire. Lu tout de suite par le lecteur d'écran. */
-@Composable
-private fun Encadre(probleme: Probleme) {
-    val c = Kit.couleurs
-    val (titre, texte) = textes(probleme)
-    Carte(
-        Modifier.padding(top = 20.dp).border(1.dp, c.erreur, RoundedCornerShape(16.dp))
-            .semantics { liveRegion = LiveRegionMode.Polite },
-        espacement = 4.dp,
-    ) {
-        Text(stringResource(titre), style = MaterialTheme.typography.titleMedium, color = c.erreur)
-        Text(stringResource(texte), style = MaterialTheme.typography.bodyMedium, color = c.texte)
-        Aide(stringResource(R.string.compte_rien_enregistre))
-    }
-}
-
-private fun textes(p: Probleme): Pair<Int, Int> = when (p) {
-    Probleme.ADRESSE -> R.string.pb_champ to R.string.pb_adresse
-    Probleme.MOT_DE_PASSE -> R.string.pb_champ to R.string.pb_mot_de_passe
-    Probleme.MOT_DE_PASSE_A_RETAPER -> R.string.pb_champ to R.string.pb_mot_de_passe_retaper
-    Probleme.SERVEUR -> R.string.pb_champ to R.string.pb_serveur
-    Probleme.PORT -> R.string.pb_champ to R.string.pb_port
-    Probleme.IDENTIFIANTS_REFUSES -> R.string.pb_refusee to R.string.pb_refusee_texte
-    Probleme.SERVEUR_INTROUVABLE -> R.string.pb_introuvable to R.string.pb_introuvable_texte
-    Probleme.SERVEUR_MUET -> R.string.pb_muet to R.string.pb_muet_texte
-    Probleme.CERTIFICAT_REFUSE -> R.string.pb_certificat to R.string.pb_certificat_texte
-    Probleme.CHIFFREMENT_IMPOSSIBLE -> R.string.pb_chiffrement to R.string.pb_chiffrement_texte
-    Probleme.ENREGISTREMENT -> R.string.pb_enregistrement to R.string.pb_enregistrement_texte
-    Probleme.AUTRE -> R.string.pb_autre to R.string.pb_autre_texte
 }

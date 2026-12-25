@@ -3,9 +3,10 @@
 ## Étapes
 - [x] 1. Projet vide avec le kit, compilé et installé sur le téléphone
   (version 0.1.2, testée sur le téléphone)
-- [ ] 2. Réglages, stockage chiffré, « Enregistrer et tester »
-  (code écrit ; reste le test sur le téléphone, avec une boîte de test)
+- [x] 2. Réglages, stockage chiffré, « Enregistrer et tester »
+  (version 0.1.5, testée sur le téléphone avec une boîte de test)
 - [ ] 3. Lecture et affichage des 20 derniers mails, sans IA
+  (code écrit ; reste le test sur le téléphone)
 - [ ] 4. Classement par IA en mode test
 - [ ] 5. Passage toutes les 15 min et notification du jour
 - [ ] 6. Déplacement et annulation
@@ -33,6 +34,9 @@
 - Chaque réglage apparaît avec la fonction qu'il commande : la clé de l'IA à l'étape 4,
   le dossier de rangement à l'étape 6, etc.
 - Boîte de test : l'utilisateur en crée une chez son hébergeur.
+- Étape 3 : écrans validés (`maquettes/05-etape-3-*.png`), avec le début du texte. L'app relit
+  la boîte à chaque ouverture et garde la dernière liste, chiffrée, sur le téléphone.
+  « Actualiser » deviendra « Analyser » à l'étape 4.
 
 Choix techniques :
 - Android 10 au minimum (minSdk 29), comme l'app d'essai du kit. Les modules du kit
@@ -43,10 +47,13 @@ Choix techniques :
   d'envoi (SMTP) est absent, et la fabrication s'arrête s'il revient.
 - D'après son code, Angus Mail demande la vérification du nom du serveur d'une façon
   qu'Android ignorerait : l'app la fait elle-même (`ConnexionImap`). À garder à chaque mise à jour.
-- `SurTelephoneTest` : 4 essais à lancer à la main sur un téléphone virtuel (coffre et nom du
+- `SurTelephoneTest` : essais à lancer à la main sur un téléphone virtuel (coffre et nom du
   serveur). Réussis sur Android 11 le 2026-12-25 ; GitHub ne les lance pas.
 - L'ancien mot de passe n'est jamais envoyé à un autre serveur : il faut le retaper.
 - L'app vise Android 16 (targetSdk 36) : Android 17 bloquerait un serveur du réseau local.
+- Les en-têtes des mails sont lus par l'app (`EnTetes`) et non résumés par le serveur : un seul
+  expéditeur mal écrit faisait échouer toute la liste.
+- Les mails sont rangés par ordre d'arrivée sur le serveur, pas selon la date écrite par l'expéditeur.
 - `Champ` (champ à remplir) n'existe pas dans le kit : à y proposer un jour.
 
 ## Questions en attente
@@ -61,6 +68,7 @@ Choix techniques :
   par tous, alors que l'app est décrite comme personnelle.
 - Kit : avec la plus grande taille de texte, le sélecteur coupe « Système » et
   « Sombre », et l'en-tête coupe « McClean » sur un petit écran. À corriger dans le kit.
+- Kit : le bouton flottant n'a pas de nom pour le lecteur d'écran (contourné dans l'app).
 - MailCleaner accepte-t-il plusieurs domaines collés d'un coup ?
 - Quelles offres sont utiles à l'utilisateur ? La réponse va dans l'app, jamais
   dans ce dépôt.
