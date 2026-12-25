@@ -9,7 +9,7 @@ import io.github.auborddulit.kit.LigneReglage
  * grande taille de texte) : le titre reste toujours lisible.
  */
 @Composable
-fun LigneValeur(titre: String, valeur: String, onClick: () -> Unit) {
+fun LigneValeur(titre: String, valeur: String, onClick: () -> Unit, sousTitre: String? = null) {
     val dessous = (titre.length + valeur.length) * LocalDensity.current.fontScale > 34
-    LigneReglage(titre, sousTitre = valeur.takeIf { dessous }, valeur = valeur.takeUnless { dessous }, onClick = onClick)
+    LigneReglage(titre, sousTitre = if (dessous) valeur else sousTitre, valeur = valeur.takeUnless { dessous }, onClick = onClick)
 }

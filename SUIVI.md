@@ -5,8 +5,8 @@
   (version 0.1.2, testée sur le téléphone)
 - [x] 2. Réglages, stockage chiffré, « Enregistrer et tester »
   (version 0.1.5, testée sur le téléphone avec une boîte de test)
-- [ ] 3. Lecture et affichage des 20 derniers mails, sans IA
-  (code écrit ; reste le test sur le téléphone)
+- [x] 3. Lecture et affichage des 20 derniers mails, sans IA
+  (version 0.1.7, testée sur le téléphone)
 - [ ] 4. Classement par IA en mode test
 - [ ] 5. Passage toutes les 15 min et notification du jour
 - [ ] 6. Déplacement et annulation
@@ -37,6 +37,9 @@
 - Étape 3 : écrans validés (`maquettes/05-etape-3-*.png`), avec le début du texte. L'app relit
   la boîte à chaque ouverture et garde la dernière liste, chiffrée, sur le téléphone.
   « Actualiser » deviendra « Analyser » à l'étape 4.
+- Écran Compte complété à la demande de l'utilisateur (`maquettes/06-compte-complet.png`,
+  version B) : identifiant, sécurité (SSL/TLS ou STARTTLS) et port, dans « Réglages avancés ».
+  Pas de choix « sans chiffrement » (règle 7).
 
 Choix techniques :
 - Android 10 au minimum (minSdk 29), comme l'app d'essai du kit. Les modules du kit
@@ -63,6 +66,10 @@ Choix techniques :
 - Étape 4 : les boutons « Garder » / « Écarter », la pastille « À vérifier » et
   l'encadré du mode test de la maquette n'existent pas tels quels dans le kit.
 - Étape 5 : à quelle heure envoyer la notification du jour ?
+- Étape 8, demandé par l'utilisateur le 2026-12-25 : envisager que l'app **envoie** elle-même la
+  réponse RGPD qui demande des comptes sur ses données. Le brouillon prévu pose déjà la
+  question (art. 15), mais l'envoi contredit la règle 1 (« n'envoie aucun mail »). À trancher
+  avec lui avant l'étape 8 ; ne rien changer d'ici là.
 - Étape 8 : peut-on créer un brouillon en mode test, qui promet de ne rien modifier ?
 - Publication : le dépôt est public, donc chaque version publiée est téléchargeable
   par tous, alors que l'app est décrite comme personnelle.

@@ -10,6 +10,7 @@ import io.github.auborddulit.johnmcclean.mail.CoffreFort
 import io.github.auborddulit.johnmcclean.mail.Compte
 import io.github.auborddulit.johnmcclean.mail.ConnexionImap
 import io.github.auborddulit.johnmcclean.mail.ResultatConnexion
+import io.github.auborddulit.johnmcclean.mail.Securite
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -22,7 +23,8 @@ data class Formulaire(
     val serveur: String = "",
     val serveurChoisi: Boolean = false,
     val identifiant: String = "",
-    val port: String = Compte.PORT_PAR_DEFAUT.toString(),
+    val securite: Securite = Securite.TLS,
+    val port: String = Securite.TLS.port.toString(),
 )
 
 /** Ce que l'écran Compte doit dire sous les champs. */
@@ -90,6 +92,12 @@ class CompteViewModel(
         probleme = null
     }
 
+    /** Le port suit la sécurité, sauf s'il a été choisi à la main. */
+    fun choisirSecurite(securite: Securite) {
+        val habituel = Securite.entries.any { it.port.toString() == formulaire.port.trim() }
+        modifier(formulaire.copy(securite = securite, port = if (habituel) securite.port.toString() else formulaire.port))
+    }
+
     fun reussiteDite() { reussite = false }
 
     fun enregistrerEtTester() {
@@ -138,7 +146,8 @@ class CompteViewModel(
         val port = f.port.trim().toIntOrNull()?.takeIf { it in 1..65535 }
         val ancien = enregistre
         // L'ancien mot de passe ne part jamais vers un autre serveur ou pour un autre compte.
-        val memeBoite = ancien != null && ancien.serveur == serveur && ancien.port == port && ancien.identifiant == identifiant
+        val memeBoite = ancien != null && ancien.serveur == serveur && ancien.port == port &&
+            ancien.identifiant == identifiant && ancien.securite == f.securite
         val motDePasse = f.motDePasse.ifEmpty { if (memeBoite) ancien.motDePasse else "" }
         probleme = when {
             !ADRESSE.matches(adresse) -> Probleme.ADRESSE
@@ -147,13 +156,14 @@ class CompteViewModel(
             port == null -> Probleme.PORT
             else -> null
         }
-        return if (probleme == null) Compte(adresse, identifiant, serveur, port!!, motDePasse) else null
+        return if (probleme == null) Compte(adresse, identifiant, serveur, port!!, motDePasse, f.securite) else null
     }
 
     private fun depuisEnregistre(): Formulaire = enregistre?.let {
         Formulaire(
             adresse = it.adresse, serveur = it.serveur, serveurChoisi = true,
-            identifiant = if (it.identifiant == it.adresse) "" else it.identifiant, port = it.port.toString(),
+            identifiant = if (it.identifiant == it.adresse) "" else it.identifiant,
+            securite = it.securite, port = it.port.toString(),
         )
     } ?: Formulaire()
 

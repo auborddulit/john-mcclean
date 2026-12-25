@@ -11,8 +11,10 @@ import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.security.cert.X509Certificate
+import java.util.Collections
 import java.util.concurrent.atomic.AtomicInteger
 import javax.net.ssl.HostnameVerifier
+import javax.net.ssl.SSLSocket
 import okhttp3.tls.HandshakeCertificates
 import okhttp3.tls.HeldCertificate
 import org.junit.After
@@ -27,10 +29,12 @@ class ConnexionImapTest {
     private val confiance = HandshakeCertificates.Builder().addTrustedCertificate(autorite.certificate).build().sslSocketFactory()
     private var serveur: GreenMail? = null
     private var tunnel: ServerSocket? = null
+    private var enTrop: ServerSocket? = null
 
     @After
     fun arreter() {
         tunnel?.close()
+        enTrop?.close()
         serveur?.stop()
     }
 
@@ -73,8 +77,100 @@ class ConnexionImapTest {
         Thread { try { travail() } catch (_: IOException) { } }.apply { isDaemon = true }.start()
     }
 
-    private fun compte(port: Int, motDePasse: String = "bon-mot-de-passe", nom: String = "localhost") =
-        Compte("contact@exemple.fr", "contact@exemple.fr", nom, port, motDePasse)
+    private fun compte(
+        port: Int, motDePasse: String = "bon-mot-de-passe", nom: String = "localhost", securite: Securite = Securite.TLS,
+    ) = Compte("contact@exemple.fr", "contact@exemple.fr", nom, port, motDePasse, securite)
+
+    /** Tout ce que l'app a envoyé en clair au serveur STARTTLS. */
+    private val enClair: MutableList<String> = Collections.synchronizedList(mutableListOf())
+
+    /**
+     * Un serveur qui commence en clair. [reponse] est sa réponse à STARTTLS ; après « OK », la suite
+     * passe par le faux serveur chiffré. Sans [annonce], il ne dit pas savoir chiffrer.
+     */
+    private fun demarrerEnClair(nom: String = "localhost", annonce: Boolean = true, reponse: String = "OK"): Int {
+        demarrer(nom)
+        val certificat = HeldCertificate.Builder().signedBy(autorite).addSubjectAlternativeName(nom).build()
+        val tls = HandshakeCertificates.Builder().heldCertificate(certificat).build().sslContext().socketFactory
+        val capacites = if (annonce) "IMAP4rev1 STARTTLS" else "IMAP4rev1"
+        val prise = ServerSocket(0, 5, InetAddress.getByName("localhost")).also { enTrop = it }
+        enFond {
+            while (true) {
+                val client = prise.accept()
+                enFond {
+                    fun dire(texte: String) = client.getOutputStream().write("$texte\r\n".toByteArray())
+                    dire("* OK [CAPABILITY $capacites] pret")
+                    while (true) {
+                        val ligne = generateSequence { client.getInputStream().read().takeIf { it > 0 && it != 10 } }
+                            .map { it.toChar() }.joinToString("").trim()
+                        if (ligne.isEmpty()) break
+                        enClair += ligne
+                        val numero = ligne.substringBefore(' ')
+                        if (ligne.endsWith("STARTTLS")) {
+                            dire("$numero $reponse")
+                            if (reponse == "OK") {
+                                val chiffre = tls.createSocket(client, null, client.port, true) as SSLSocket
+                                chiffre.useClientMode = false
+                                val dedans = Socket("localhost", serveur!!.imap.port)
+                                while (dedans.getInputStream().read() != 10) Unit // l'accueil, déjà dit en clair
+                                enFond { dedans.use { it.getInputStream().copyTo(chiffre.outputStream) } }
+                                chiffre.use { ecouter(it, dedans) }
+                                break
+                            }
+                        } else {
+                            if (ligne.endsWith("CAPABILITY")) dire("* CAPABILITY $capacites")
+                            dire("$numero OK fait")
+                        }
+                    }
+                    client.close()
+                }
+            }
+        }
+        return prise.localPort
+    }
+
+    @Test
+    fun `STARTTLS chiffre avant d'envoyer le mot de passe`() {
+        val port = demarrerEnClair()
+        assertEquals(ResultatConnexion.REUSSIE, connexion.tester(compte(port, securite = Securite.STARTTLS)))
+        assertTrue(connexion.lireDerniers(compte(port, securite = Securite.STARTTLS)) is Lecture.Reussie)
+        assertEquals(
+            ResultatConnexion.IDENTIFIANTS_REFUSES, connexion.tester(compte(port, "faux", securite = Securite.STARTTLS)),
+        )
+        verifierRienEnClair()
+    }
+
+    @Test
+    fun `STARTTLS refuse ou absent arrete tout avant le mot de passe`() {
+        val sansAnnonce = demarrerEnClair(annonce = false)
+        assertEquals(ResultatConnexion.CHIFFREMENT_IMPOSSIBLE, connexion.tester(compte(sansAnnonce, securite = Securite.STARTTLS)))
+        arreter()
+        val refus = demarrerEnClair(reponse = "NO pas maintenant")
+        assertEquals(ResultatConnexion.CHIFFREMENT_IMPOSSIBLE, connexion.tester(compte(refus, securite = Securite.STARTTLS)))
+        verifierRienEnClair()
+    }
+
+    @Test
+    fun `STARTTLS verifie aussi le certificat et le nom du serveur`() {
+        val autreNom = demarrerEnClair("autre.exemple.com")
+        assertEquals(ResultatConnexion.CERTIFICAT_REFUSE, connexion.tester(compte(autreNom, securite = Securite.STARTTLS)))
+        arreter()
+        val port = demarrerEnClair()
+        assertEquals(
+            ResultatConnexion.CERTIFICAT_REFUSE,
+            ConnexionImap(confiance, { _, _ -> false }).tester(compte(port, securite = Securite.STARTTLS)),
+        )
+        assertEquals(
+            ResultatConnexion.CERTIFICAT_REFUSE,
+            ConnexionImap(null, NOM_DU_CERTIFICAT).tester(compte(port, securite = Securite.STARTTLS)),
+        )
+        verifierRienEnClair()
+    }
+
+    private fun verifierRienEnClair() {
+        assertTrue(enClair.isNotEmpty())
+        assertTrue(enClair.none { "LOGIN" in it.uppercase() || "AUTHENTICATE" in it.uppercase() || "exemple" in it })
+    }
 
     private val connexion = ConnexionImap(confiance, NOM_DU_CERTIFICAT)
 

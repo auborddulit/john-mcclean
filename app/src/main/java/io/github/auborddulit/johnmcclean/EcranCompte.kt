@@ -37,10 +37,13 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import io.github.auborddulit.johnmcclean.mail.Securite
+import io.github.auborddulit.kit.Aide
 import io.github.auborddulit.kit.BoutonPrincipal
 import io.github.auborddulit.kit.Carte
 import io.github.auborddulit.kit.EnTeteSecondaire
 import io.github.auborddulit.kit.Kit
+import io.github.auborddulit.kit.Selecteur
 
 /** Le compte de la boîte mail. Maquettes : maquettes/04-etape-2-*.png. */
 @Composable
@@ -101,8 +104,14 @@ fun EcranCompte(modele: CompteViewModel, onRetour: () -> Unit) {
                     Champ(
                         stringResource(R.string.compte_identifiant), f.identifiant, { modele.modifier(f.copy(identifiant = it)) },
                         clavier = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Next),
-                        aide = stringResource(R.string.compte_identifiant_aide), actif = !modele.enCours,
+                        exemple = f.adresse.trim(), aide = stringResource(R.string.compte_identifiant_aide), actif = !modele.enCours,
                     )
+                    Text(
+                        stringResource(R.string.compte_securite), style = MaterialTheme.typography.labelMedium, color = c.texteSecondaire,
+                        modifier = Modifier.padding(start = 10.dp, top = 16.dp, bottom = 8.dp),
+                    )
+                    Selecteur(Securite.entries.map { it to it.libelle }, f.securite, { modele.choisirSecurite(it) })
+                    Aide(stringResource(R.string.compte_securite_aide), Modifier.padding(start = 10.dp, top = 8.dp))
                     Champ(
                         stringResource(R.string.compte_port), f.port, { modele.modifier(f.copy(port = it)) },
                         clavier = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
@@ -112,7 +121,8 @@ fun EcranCompte(modele: CompteViewModel, onRetour: () -> Unit) {
                     Carte(Modifier.padding(top = 16.dp), interieur = PaddingValues(0.dp), espacement = 0.dp) {
                         LigneValeur(
                             stringResource(R.string.compte_avances),
-                            stringResource(R.string.compte_port_valeur, f.port), onClick = { avances = true },
+                            "${f.securite.libelle} · ${f.port}", onClick = { avances = true },
+                            sousTitre = stringResource(R.string.compte_avances_contenu),
                         )
                     }
                 }

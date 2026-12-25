@@ -1,5 +1,13 @@
 # Journal des changements · Changelog
 
+## 0.1 — 2026-12-25 · compte plus complet
+
+### Français
+- Compte : tu peux choisir la sécurité, SSL/TLS ou STARTTLS, dans « Réglages avancés ». La liaison reste toujours chiffrée.
+
+### English
+- Account: you can choose the security mode, SSL/TLS or STARTTLS, in “Advanced settings”. The connection is still always encrypted.
+
 ## 0.1 — 2026-12-25 · étape 3
 
 ### Français

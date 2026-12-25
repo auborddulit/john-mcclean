@@ -43,8 +43,8 @@ sealed interface Lecture {
 }
 
 /**
- * La connexion à la boîte mail : IMAP, chiffrée dès le premier octet (TLS), certificat vérifié.
- * Il n'existe aucun chemin sans chiffrement, et aucun code d'envoi de mail dans l'app.
+ * La connexion à la boîte mail : IMAP, toujours chiffrée avant l'envoi du mot de passe, certificat
+ * vérifié. Il n'existe aucun chemin sans chiffrement, et aucun code d'envoi de mail dans l'app.
  *
  * Les deux paramètres ne servent qu'aux essais ; l'app garde les vérifications du téléphone.
  */
@@ -61,11 +61,14 @@ class ConnexionImap(
 
     private fun <T> avecReception(compte: Compte, travail: (Folder) -> T, echec: (ResultatConnexion) -> T): T {
         var nomRefuse = false
+        var chiffree = false
+        // Appelé dès que la liaison est chiffrée, et avant l'envoi du mot de passe.
         val verificateur = HostnameVerifier { nom, session ->
+            chiffree = true
             verificateurDeNom.verify(nom, session).also { if (!it) nomRefuse = true }
         }
         return try {
-            Session.getInstance(proprietes(verificateur)).getStore("imaps").use { boite ->
+            Session.getInstance(proprietes(compte.securite, verificateur)).getStore(protocole(compte.securite)).use { boite ->
                 boite.connect(compte.serveur, compte.port, compte.identifiant, compte.motDePasse)
                 val reception = boite.getFolder("INBOX")
                 reception.open(Folder.READ_ONLY)
@@ -75,7 +78,18 @@ class ConnexionImap(
                 resultat
             }
         } catch (e: MessagingException) {
-            echec(if (nomRefuse) ResultatConnexion.CERTIFICAT_REFUSE else traduire(e))
+            val raison = if (nomRefuse) ResultatConnexion.CERTIFICAT_REFUSE else traduire(e)
+            // Un serveur qui refuse de chiffrer répond comme pour un mauvais mot de passe, qui n'est pourtant pas parti.
+            val sansChiffrement = compte.securite == Securite.STARTTLS && !chiffree &&
+                (raison == ResultatConnexion.IDENTIFIANTS_REFUSES || raison == ResultatConnexion.AUTRE_ERREUR)
+            echec(
+                when {
+                    sansChiffrement -> ResultatConnexion.CHIFFREMENT_IMPOSSIBLE
+                    // Le chiffrement avait réussi : c'est une coupure, survenue ensuite.
+                    chiffree && raison == ResultatConnexion.CHIFFREMENT_IMPOSSIBLE -> ResultatConnexion.SERVEUR_MUET
+                    else -> raison
+                },
+            )
         } catch (_: RuntimeException) {
             // Une réponse du serveur que la bibliothèque ne sait pas lire ne doit pas fermer l'app.
             echec(ResultatConnexion.AUTRE_ERREUR)
@@ -137,20 +151,28 @@ class ConnexionImap(
         sinon
     }
 
-    private fun proprietes(verificateur: HostnameVerifier) = Properties().apply {
-        put("mail.imaps.ssl.checkserveridentity", "true")
+    private fun protocole(securite: Securite) = if (securite == Securite.TLS) "imaps" else "imap"
+
+    private fun proprietes(securite: Securite, verificateur: HostnameVerifier) = Properties().apply {
+        val p = "mail.${protocole(securite)}"
+        if (securite == Securite.STARTTLS) {
+            put("$p.starttls.enable", "true")
+            // Sans chiffrement possible, on abandonne avant d'envoyer le mot de passe.
+            put("$p.starttls.required", "true")
+        }
+        put("$p.ssl.checkserveridentity", "true")
         // Angus Mail demande la vérification du nom du serveur sous la forme « LDAPS », qu'Android
         // ne fait pas. Sans cette ligne, un certificat valable d'un AUTRE serveur serait accepté.
         // Elle s'applique avant l'envoi du mot de passe.
-        put("mail.imaps.ssl.hostnameverifier", verificateur)
-        put("mail.imaps.ssl.protocols", "TLSv1.2 TLSv1.3")
-        fabrique?.let { put("mail.imaps.ssl.socketFactory", it) }
-        put("mail.imaps.peek", "true") // lire sans marquer comme lu
-        put("mail.imaps.fetchsize", "65536")
+        put("$p.ssl.hostnameverifier", verificateur)
+        put("$p.ssl.protocols", "TLSv1.2 TLSv1.3")
+        fabrique?.let { put("$p.ssl.socketFactory", it) }
+        put("$p.peek", "true") // lire sans marquer comme lu
+        put("$p.fetchsize", "65536")
         put("mail.mime.allowutf8", "true")
-        put("mail.imaps.connectiontimeout", DELAI_MS)
-        put("mail.imaps.timeout", DELAI_MS)
-        put("mail.imaps.writetimeout", DELAI_MS)
+        put("$p.connectiontimeout", DELAI_MS)
+        put("$p.timeout", DELAI_MS)
+        put("$p.writetimeout", DELAI_MS)
     }
 
     private fun traduire(e: MessagingException): ResultatConnexion {

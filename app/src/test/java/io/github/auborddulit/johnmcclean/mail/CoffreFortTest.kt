@@ -34,6 +34,14 @@ class CoffreFortTest {
     }
 
     @Test
+    fun `la securite est gardee, et un compte d'avant ce reglage reste en SSL TLS`() {
+        val starttls = compte.copy(port = 143, securite = Securite.STARTTLS)
+        assertEquals(starttls, Compte.depuisTexte(starttls.versTexte()))
+        val ancien = """{"adresse":"contact@exemple.fr","identifiant":"contact","serveur":"imap.exemple.fr","port":993,"motDePasse":"x"}"""
+        assertEquals(Securite.TLS, Compte.depuisTexte(ancien)?.securite)
+    }
+
+    @Test
     fun `le meme secret donne deux textes differents`() {
         val coffre = CoffreFort(contexte, cle(1))
         coffre.ecrire("compte", "x"); val un = fichier.getString("compte", null)

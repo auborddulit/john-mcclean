@@ -4,6 +4,7 @@ import android.app.Application
 import io.github.auborddulit.johnmcclean.mail.CoffreFort
 import io.github.auborddulit.johnmcclean.mail.Compte
 import io.github.auborddulit.johnmcclean.mail.ResultatConnexion
+import io.github.auborddulit.johnmcclean.mail.Securite
 import javax.crypto.spec.SecretKeySpec
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
@@ -79,7 +80,7 @@ class CompteViewModelTest {
         essayes.clear()
         for (change in listOf<(Formulaire) -> Formulaire>(
             { it.copy(serveur = "pirate.exemple.com") }, { it.copy(port = "1993") },
-            { it.copy(identifiant = "autre") }, { it.copy(adresse = "autre@exemple.fr") },
+            { it.copy(securite = Securite.STARTTLS) }, { it.copy(identifiant = "autre") }, { it.copy(adresse = "autre@exemple.fr") },
         )) {
             m.ouvrir()
             m.modifier(change(m.formulaire))
@@ -87,6 +88,20 @@ class CompteViewModelTest {
             assertEquals(Probleme.MOT_DE_PASSE_A_RETAPER, m.probleme)
         }
         assertTrue(essayes.isEmpty())
+    }
+
+    @Test
+    fun `le port suit la securite, sauf s'il est choisi a la main`() {
+        val m = modele().apply { remplir(); choisirSecurite(Securite.STARTTLS) }
+        assertEquals("143", m.formulaire.port)
+        m.enregistrerEtTester()
+        assertEquals(Securite.STARTTLS, essayes.single().securite)
+        assertEquals(Securite.STARTTLS, modele().formulaire.securite)
+        m.choisirSecurite(Securite.TLS)
+        assertEquals("993", m.formulaire.port)
+        m.modifier(m.formulaire.copy(port = "1993"))
+        m.choisirSecurite(Securite.STARTTLS)
+        assertEquals("1993", m.formulaire.port)
     }
 
     @Test
