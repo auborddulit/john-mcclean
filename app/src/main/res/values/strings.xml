@@ -23,11 +23,13 @@
     <string name="compte_serveur">IMAP server</string>
     <string name="compte_serveur_aide">Guessed from your address. Change it if needed.</string>
     <string name="compte_avances">Advanced settings</string>
-    <string name="compte_port_valeur">Port %1$s</string>
+    <string name="compte_avances_contenu">Username, security and port</string>
+    <string name="compte_securite">Security</string>
+    <string name="compte_securite_aide">The connection is always encrypted. SSL/TLS suits almost every provider.</string>
     <string name="compte_identifiant">Username</string>
     <string name="compte_identifiant_aide">Leave empty if it is your email address.</string>
     <string name="compte_port">Port</string>
-    <string name="compte_port_aide">Almost always 993. The connection is always encrypted.</string>
+    <string name="compte_port_aide">993 for SSL/TLS, 143 for STARTTLS.</string>
     <string name="compte_tester">Save and test</string>
     <string name="compte_en_cours">Connecting…</string>
     <string name="compte_chiffre">Your password stays encrypted on your phone.</string>
@@ -53,7 +55,7 @@
     <string name="pb_certificat">Server identity not confirmed</string>
     <string name="pb_certificat_texte">To protect your password, it was not sent. Check the server name. If it is right, ask your mail provider.</string>
     <string name="pb_chiffrement">Encrypted connection failed</string>
-    <string name="pb_chiffrement_texte">The app never connects without encryption. Try port 993.</string>
+    <string name="pb_chiffrement_texte">Your password was not sent. In “Advanced settings”, try the other security mode or check the port.</string>
     <string name="pb_enregistrement">Account not saved</string>
     <string name="pb_enregistrement_texte">The connection works, but the phone could not store the password. Restart the phone, then try again.</string>
     <string name="pb_autre">Connection failed</string>

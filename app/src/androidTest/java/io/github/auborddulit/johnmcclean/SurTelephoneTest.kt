@@ -7,11 +7,13 @@ import io.github.auborddulit.johnmcclean.mail.Compte
 import io.github.auborddulit.johnmcclean.mail.ConnexionImap
 import io.github.auborddulit.johnmcclean.mail.Lecture
 import io.github.auborddulit.johnmcclean.mail.ResultatConnexion
+import io.github.auborddulit.johnmcclean.mail.Securite
 import java.io.IOException
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.util.Collections
+import javax.net.ssl.SSLSocket
 import okhttp3.tls.HandshakeCertificates
 import okhttp3.tls.HeldCertificate
 import org.junit.After
@@ -75,6 +77,40 @@ class SurTelephoneTest {
         assertTrue(recu.isEmpty())
     }
 
+    @Test
+    fun starttls_chiffre_et_verifie_le_nom_avant_le_mot_de_passe() {
+        val bon = compte(demarrerEnClair("localhost")).copy(securite = Securite.STARTTLS)
+        assertEquals(ResultatConnexion.REUSSIE, ConnexionImap(confiance).tester(bon))
+        prise?.close()
+        recu.clear()
+        val mauvais = compte(demarrerEnClair("autre.exemple.com")).copy(securite = Securite.STARTTLS)
+        assertEquals(ResultatConnexion.CERTIFICAT_REFUSE, ConnexionImap(confiance).tester(mauvais))
+        assertTrue(recu.none { "LOGIN" in it || "AUTHENTICATE" in it })
+    }
+
+    /** Le même faux serveur, qui commence en clair puis chiffre à la demande de l'app. */
+    private fun demarrerEnClair(nom: String): Int {
+        val certificat = HeldCertificate.Builder().signedBy(autorite).addSubjectAlternativeName(nom).build()
+        val tls = HandshakeCertificates.Builder().heldCertificate(certificat).build().sslContext().socketFactory
+        val serveur = ServerSocket(0, 5, InetAddress.getByName("localhost")).also { prise = it }
+        enFond {
+            while (true) {
+                val client = serveur.accept()
+                enFond {
+                    client.getOutputStream().write("* OK [CAPABILITY IMAP4rev1 STARTTLS] pret\r\n".toByteArray())
+                    val ligne = StringBuilder()
+                    while (!ligne.endsWith("\n")) ligne.append(client.getInputStream().read().also { if (it < 0) throw IOException() }.toChar())
+                    recu += ligne.trim().toString()
+                    client.getOutputStream().write("${ligne.toString().substringBefore(' ')} OK\r\n".toByteArray())
+                    val chiffre = tls.createSocket(client, null, client.port, true) as SSLSocket
+                    chiffre.useClientMode = false
+                    chiffre.use { repondre(it, accueil = false) }
+                }
+            }
+        }
+        return serveur.localPort
+    }
+
     private fun compte(port: Int) = Compte("contact@exemple.fr", "contact@exemple.fr", "localhost", port, "secret")
 
     /** Un minuscule faux serveur IMAP chiffré, dont le certificat est au nom de [nom]. */
@@ -82,14 +118,14 @@ class SurTelephoneTest {
         val certificat = HeldCertificate.Builder().signedBy(autorite).addSubjectAlternativeName(nom).build()
         val serveur = HandshakeCertificates.Builder().heldCertificate(certificat).build().sslContext()
             .serverSocketFactory.createServerSocket(0, 5, InetAddress.getByName("localhost")).also { prise = it }
-        enFond { while (true) serveur.accept().let { client -> enFond { client.use(::repondre) } } }
+        enFond { while (true) serveur.accept().let { client -> enFond { client.use { repondre(it) } } } }
         return serveur.localPort
     }
 
-    private fun repondre(client: Socket) {
+    private fun repondre(client: Socket, accueil: Boolean = true) {
         val sortie = client.getOutputStream()
         fun dire(texte: String) { sortie.write("$texte\r\n".toByteArray()); sortie.flush() }
-        dire("* OK [CAPABILITY IMAP4rev1] pret")
+        if (accueil) dire("* OK [CAPABILITY IMAP4rev1] pret")
         client.getInputStream().bufferedReader().forEachLine { ligne ->
             recu += ligne
             val numero = ligne.substringBefore(' ')

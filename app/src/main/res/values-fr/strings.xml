@@ -15,11 +15,13 @@
     <string name="compte_serveur">Serveur IMAP</string>
     <string name="compte_serveur_aide">Proposé d\'après ton adresse. Corrige-le si besoin.</string>
     <string name="compte_avances">Réglages avancés</string>
-    <string name="compte_port_valeur">Port %1$s</string>
+    <string name="compte_avances_contenu">Identifiant, sécurité et port</string>
+    <string name="compte_securite">Sécurité</string>
+    <string name="compte_securite_aide">La liaison est toujours chiffrée. SSL/TLS convient presque toujours.</string>
     <string name="compte_identifiant">Identifiant</string>
     <string name="compte_identifiant_aide">Laisse vide si c\'est ton adresse mail.</string>
     <string name="compte_port">Port</string>
-    <string name="compte_port_aide">Presque toujours 993. La liaison est toujours chiffrée.</string>
+    <string name="compte_port_aide">993 pour SSL/TLS, 143 pour STARTTLS.</string>
     <string name="compte_tester">Enregistrer et tester</string>
     <string name="compte_en_cours">Connexion en cours…</string>
     <string name="compte_chiffre">Le mot de passe reste chiffré sur ton téléphone.</string>
@@ -45,7 +47,7 @@
     <string name="pb_certificat">Identité du serveur non confirmée</string>
     <string name="pb_certificat_texte">Pour protéger ton mot de passe, il n\'a pas été envoyé. Vérifie le nom du serveur. S\'il est juste, demande à ton hébergeur.</string>
     <string name="pb_chiffrement">Liaison chiffrée impossible</string>
-    <string name="pb_chiffrement_texte">L\'app ne se connecte jamais sans chiffrement. Essaie le port 993.</string>
+    <string name="pb_chiffrement_texte">Ton mot de passe n\'a pas été envoyé. Dans «\u00A0Réglages avancés\u00A0», essaie l\'autre sécurité ou vérifie le port.</string>
     <string name="pb_enregistrement">Compte non enregistré</string>
     <string name="pb_enregistrement_texte">La connexion marche, mais le téléphone n\'a pas pu ranger le mot de passe. Redémarre-le, puis réessaie.</string>
     <string name="pb_autre">La connexion a échoué</string>
