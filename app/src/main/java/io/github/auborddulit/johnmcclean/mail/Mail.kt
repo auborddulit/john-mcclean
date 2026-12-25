@@ -20,7 +20,7 @@ enum class Lien { ECRIT, MEME_DOMAINE, AUCUN }
 data class Demande(
     val uidValidite: Long?,
     val dernierUid: Long,
-    /** Les mails dont il faut vérifier qu'ils sont toujours dans la boîte de réception. */
+    /** Les mails dont il faut vérifier qu'ils sont toujours visibles dans la boîte de réception. */
     val suivis: Set<Long> = emptySet(),
     /** Les expéditeurs dont on ignore encore le [Lien]. */
     val sansLien: Set<String> = emptySet(),

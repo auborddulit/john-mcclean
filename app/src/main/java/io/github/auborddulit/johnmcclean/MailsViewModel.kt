@@ -185,7 +185,7 @@ class MailsViewModel(
     }
 
     private fun recharger() = synchronized(verrou) {
-        mails = stock.mails().takeIf { reglages.uidValidite != null }
+        mails = stock.mails().filterNot { it.parti }.takeIf { reglages.uidValidite != null }
         listes = stock.listes()
         dernierPassage = reglages.dernierPassage
     }

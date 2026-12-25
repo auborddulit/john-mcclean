@@ -72,7 +72,7 @@ class Trieur(
             compte,
             Demande(
                 uidValidite = reglages.uidValidite, dernierUid = reglages.dernierUid,
-                suivis = connus.filter { it.avis == null }.map { it.uid }.toSet(),
+                suivis = connus.filterNot { it.parti }.map { it.uid }.toSet(),
                 sansLien = connus.filter { it.categorie == null && it.lien == null }.map { it.adresse }.toSet(),
                 dossierEnvoyes = reglages.dossierEnvoyes,
             ),
@@ -111,7 +111,9 @@ class Trieur(
     private fun ranger(r: Releve) {
         // Le serveur a renuméroté ses mails : les anciens numéros ne veulent plus rien dire.
         if (reglages.uidValidite != r.uidValidite) stock.vider()
-        stock.effacer(r.disparus)
+        val (juges, autres) = stock.mails().filter { it.uid in r.disparus }.partition { it.avis != null }
+        stock.effacer(autres.map { it.uid })
+        juges.forEach { mail -> stock.modifier(mail.uid) { it.copy(parti = true) } }
         val connus = stock.mails().map { it.uid }.toSet()
         val ranges = stock.ecrire(
             r.mails.filter { it.uid !in connus }
@@ -127,7 +129,7 @@ class Trieur(
 
     private suspend fun trier(automatique: Boolean, boiteChangee: () -> Boolean, etape: (Etape) -> Unit): PanneIa? {
         val listes = stock.listes()
-        val restants = stock.mails().filter { it.groupe == Groupe.PAS_TRIE }.filterNot { mail ->
+        val restants = stock.mails().filter { it.groupe == Groupe.PAS_TRIE && !it.parti }.filterNot { mail ->
             val decision = sansIa(mail, listes)
             if (decision != null) stock.modifier(mail.uid) { if (it.categorie == null) decision(it) else it }
             decision != null

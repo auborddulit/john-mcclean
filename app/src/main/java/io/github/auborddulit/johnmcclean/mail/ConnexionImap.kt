@@ -2,6 +2,7 @@ package io.github.auborddulit.johnmcclean.mail
 
 import jakarta.mail.AuthenticationFailedException
 import jakarta.mail.FetchProfile
+import jakarta.mail.Flags
 import jakarta.mail.Folder
 import jakarta.mail.FolderClosedException
 import jakarta.mail.Message
@@ -68,18 +69,18 @@ class ConnexionImap(
         val releve = boite.dossier("INBOX") { reception ->
             val uids = reception as UIDFolder
             val connue = demande.uidValidite == uids.uidValidity
-            val messages = if (connue) nouveaux(reception, demande.dernierUid) else derniers(reception)
+            val (messages, dernierUid) = if (connue) nouveaux(reception, demande.dernierUid) else derniers(reception)
             val mails = lireTout(reception, messages)
             val disparus = if (connue && demande.suivis.isNotEmpty()) {
                 val suivis = demande.suivis.toLongArray()
-                val presents = uids.getMessagesByUID(suivis).filterNotNull().filterNot { it.isExpunged }.map(uids::getUID).toSet()
+                val presents = visibles(reception, uids.getMessagesByUID(suivis).filterNotNull()).map(uids::getUID).toSet()
                 demande.suivis - presents
             } else {
                 emptySet()
             }
             Releve(
                 uidValidite = uids.uidValidity,
-                dernierUid = maxOf(if (connue) demande.dernierUid else 0, mails.maxOfOrNull { it.uid } ?: 0),
+                dernierUid = dernierUid,
                 mails = mails, disparus = disparus,
             )
         }
@@ -119,17 +120,40 @@ class ConnexionImap(
         }
     }
 
-    private fun derniers(reception: Folder): List<Message> {
-        val total = reception.messageCount
-        return if (total == 0) emptyList() else reception.getMessages(maxOf(1, total - PREMIERS + 1), total).toList()
+    /**
+     * Sans ceux qui portent la marque « supprimé ». Quand on range ou supprime un mail, Thunderbird et d'autres
+     * laissent l'original dans la boîte, avec cette marque, et le cachent jusqu'au prochain nettoyage.
+     */
+    private fun visibles(reception: Folder, messages: List<Message>): List<Message> {
+        val restants = messages.filterNot { it.isExpunged }
+        if (restants.isEmpty()) return emptyList()
+        reception.fetch(restants.toTypedArray(), FetchProfile().apply { add(FetchProfile.Item.FLAGS); add(UIDFolder.FetchProfileItem.UID) })
+        return restants.filterNot {
+            try { it.isExpunged || it.isSet(Flags.Flag.DELETED) } catch (_: MessageRemovedException) { true }
+        }
+    }
+
+    /** Les [PREMIERS] derniers mails visibles, et le numéro à partir duquel chercher les suivants. */
+    private fun derniers(reception: Folder): Pair<List<Message>, Long> {
+        val trouves = mutableListOf<Message>()
+        var fin = reception.messageCount
+        val dernierUid = if (fin == 0) 0L else (reception as UIDFolder).getUID(reception.getMessage(fin))
+        while (fin > 0 && trouves.size < PREMIERS) {
+            val debut = maxOf(1, fin - PAR_PASSAGE + 1)
+            trouves += visibles(reception, reception.getMessages(debut, fin).toList()).asReversed()
+            fin = debut - 1
+        }
+        return trouves.take(PREMIERS) to dernierUid
     }
 
     /** Les plus anciens d'abord : s'il y en a trop pour un passage, le suivant prend la suite. */
-    private fun nouveaux(reception: Folder, dernierUid: Long): List<Message> {
+    private fun nouveaux(reception: Folder, dernierUid: Long): Pair<List<Message>, Long> {
         val uids = reception as UIDFolder
         // Le serveur redonne toujours le dernier mail, même déjà connu.
-        return uids.getMessagesByUID(dernierUid + 1, UIDFolder.LASTUID).filterNotNull()
+        val arrives = uids.getMessagesByUID(dernierUid + 1, UIDFolder.LASTUID).filterNotNull()
             .filter { !it.isExpunged && uids.getUID(it) > dernierUid }.sortedBy(uids::getUID).take(PAR_PASSAGE)
+        val dernier = arrives.lastOrNull()?.let(uids::getUID) ?: dernierUid
+        return visibles(reception, arrives) to dernier
     }
 
     private fun lireTout(reception: Folder, messages: List<Message>): List<Mail> {
