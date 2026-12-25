@@ -9,7 +9,8 @@
   (version 0.1.7, testée sur le téléphone)
 - [x] 4. Classement par IA en mode test
   (version 0.1.11, testée sur le téléphone avec une vraie clé et la boîte de test)
-- [ ] 5. Passage toutes les 15 min et notification du jour
+- [x] 5. Passage toutes les 15 min et notification du jour
+  (version 0.1.15, testée sur le téléphone)
 - [ ] 6. Déplacement et annulation
 - [ ] 7. Rapport de tri, essai et versions des consignes
 - [ ] 8. Brouillons d'opposition
@@ -107,6 +108,10 @@ Choix techniques :
 - Un champ dans une fenêtre bloque l'outil de test de l'ordinateur : `AjoutSurTelephoneTest`
   se lance à la main, comme `SurTelephoneTest` et `PassagesSurTelephoneTest`.
 - `Champ` (champ à remplir) n'existe pas dans le kit : à y proposer un jour.
+- Étape 6 : l'utilisateur choisit un dossier existant, l'app n'en crée pas. En coupant le mode test,
+  elle demande s'il faut ranger les démarchages déjà repérés. « Annuler » remet le mail et propose
+  « Toujours garder », sans l'ajouter d'office. La notification du jour dit combien de mails ont été
+  rangés, même s'il n'y a rien à vérifier.
 
 ## Questions en attente
 - Étape 8, demandé par l'utilisateur le 2026-12-25 : envisager que l'app **envoie** elle-même la
