@@ -18,12 +18,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.auborddulit.kit.BoutonPrincipal
 import io.github.auborddulit.kit.EnTeteAccueil
 import io.github.auborddulit.kit.Kit
 
-/** L'accueil vide de l'étape 1 : le nom, la ⚙ et une phrase. Maquette : maquettes/03-etape-1.png. */
+/** L'accueil : sans boîte, il propose d'en ajouter une. Maquette : maquettes/04-etape-2-*.png. */
 @Composable
-fun EcranAccueil(onReglages: () -> Unit) {
+fun EcranAccueil(connecte: Boolean, onReglages: () -> Unit, onAjouter: () -> Unit) {
     Scaffold { marges ->
         Column(Modifier.fillMaxSize().padding(marges)) {
             EnTeteAccueil(
@@ -34,21 +35,26 @@ fun EcranAccueil(onReglages: () -> Unit) {
             )
             Column(
                 Modifier.weight(1f).align(Alignment.CenterHorizontally)
-                    .verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 24.dp),
+                    .verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    stringResource(R.string.accueil_vide_titre),
+                    stringResource(if (connecte) R.string.accueil_connecte_titre else R.string.accueil_vide_titre),
                     style = MaterialTheme.typography.titleMedium, fontSize = 18.sp,
                     color = Kit.couleurs.texte, textAlign = TextAlign.Center,
                 )
                 Text(
-                    stringResource(R.string.accueil_vide_texte),
+                    stringResource(if (connecte) R.string.accueil_connecte_texte else R.string.accueil_vide_texte),
                     style = MaterialTheme.typography.bodyMedium, lineHeight = 22.sp,
                     color = Kit.couleurs.texteSecondaire, textAlign = TextAlign.Center,
-                    modifier = Modifier.widthIn(max = 205.dp),
+                    modifier = Modifier.widthIn(max = 230.dp),
                 )
+                if (!connecte) {
+                    BoutonPrincipal(
+                        stringResource(R.string.accueil_ajouter), onAjouter, Modifier.padding(top = 16.dp),
+                    )
+                }
             }
         }
     }

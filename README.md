@@ -6,7 +6,7 @@ Une app Android qui repère le démarchage commercial dans une boîte mail IMAP 
 
 *Yippee-ki-yay, démarcheur !*
 
-**En construction.** La version actuelle n'a qu'un accueil vide et le choix du thème et de la couleur : elle ne lit encore aucun mail. Le cahier des charges est dans [`CLAUDE.md`](CLAUDE.md), l'avancement dans [`SUIVI.md`](SUIVI.md), les écrans dans [`maquettes/`](maquettes).
+**En construction.** La version actuelle sait seulement se connecter à la boîte mail : elle n'affiche et ne trie encore aucun mail. Le cahier des charges est dans [`CLAUDE.md`](CLAUDE.md), l'avancement dans [`SUIVI.md`](SUIVI.md), les écrans dans [`maquettes/`](maquettes).
 
 ## Installer
 
@@ -14,12 +14,9 @@ Les versions publiées sont dans les [Releases](https://github.com/auborddulit/j
 
 ## Vie privée
 
-**Aujourd'hui, rien ne sort du téléphone :** l'app n'a pas accès à Internet.
+L'app se connecte seulement à la boîte mail réglée par l'utilisateur, en IMAP, par une liaison toujours chiffrée. L'adresse et le mot de passe restent sur le téléphone, chiffrés avec une clé d'Android Keystore, et ne partent pas dans les sauvegardes.
 
-Quand le tri existera, elle se connectera :
-
-- à la boîte mail réglée par l'utilisateur, en IMAP ;
-- à l'API Claude (Anthropic), pour lui envoyer l'expéditeur, l'objet et le début du texte des mails d'expéditeurs inconnus. Ces données sortiront du téléphone. Sans clé API, rien ne lui sera envoyé.
+Quand le tri par IA existera, elle enverra aussi à l'API Claude (Anthropic) l'expéditeur, l'objet et le début du texte des mails d'expéditeurs inconnus. Ces données sortiront alors du téléphone. Sans clé API, rien ne lui sera envoyé.
 
 ## Licence
 
@@ -33,4 +30,4 @@ An Android app that spots cold sales emails in an IMAP mailbox and files them aw
 
 *Yippee-ki-yay, marketer!*
 
-Work in progress: the current version only has an empty home screen and appearance settings. It reads no mail and has no Internet access. License: GPL-3.0 or later.
+Work in progress: the current version can only connect to the mailbox. It does not show or sort any mail yet, and it only connects to the mail server you set. License: GPL-3.0 or later.
