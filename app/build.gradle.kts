@@ -1,6 +1,7 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("com.google.devtools.ksp") // prépare la base de données Room
 }
 
 // Version façon commune (guide du kit, § 13) : X.Y décidé ici, N = numéro de fabrication GitHub.
@@ -96,17 +97,24 @@ dependencies {
     implementation("org.eclipse.angus:imap:2.0.5")
     runtimeOnly("org.eclipse.angus:angus-activation:2.0.3")
 
+    // L'historique du tri et les listes d'expéditeurs.
+    implementation("androidx.room:room-runtime:2.8.5")
+    ksp("androidx.room:room-compiler:2.8.5")
+
     testImplementation(platform("androidx.compose:compose-bom:2026.12.00"))
     testImplementation("androidx.compose.ui:ui-test-junit4")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.18.1")
     testImplementation("com.icegreen:greenmail:2.1.18") // faux serveur de mail
     testImplementation("com.squareup.okhttp3:okhttp-tls:5.5.1") // faux certificats
+    testImplementation("com.squareup.okhttp3:mockwebserver3:5.5.1") // faux serveur de l'IA
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 
     // Essais à lancer à la main sur un téléphone, réel ou virtuel (connectedDebugAndroidTest).
     androidTestImplementation("androidx.test:runner:1.7.0")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
+    androidTestImplementation(platform("androidx.compose:compose-bom:2026.12.00"))
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     androidTestImplementation("com.squareup.okhttp3:okhttp-tls:5.5.1")
 }
 

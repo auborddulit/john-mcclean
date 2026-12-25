@@ -63,12 +63,18 @@ class ConnexionImapTest {
 
     /** Coupe la liaison quand le client demande [coupure]. */
     private var coupure: String? = null
+    /** Rend cette commande incompréhensible pour le serveur, qui la refuse. */
+    private var refus: String? = null
 
     private fun ecouter(client: Socket, dedans: Socket) {
         val tampon = ByteArray(8192)
         while (true) {
             val n = client.getInputStream().read(tampon).takeIf { it >= 0 } ?: return
             if (coupure?.let { it in String(tampon, 0, n, Charsets.ISO_8859_1) } == true) return dedans.close()
+            refus?.let { mot ->
+                val i = String(tampon, 0, n, Charsets.ISO_8859_1).indexOf(mot)
+                if (i >= 0) mot.indices.forEach { tampon[i + it] = 'X'.code.toByte() }
+            }
             dedans.getOutputStream().write(tampon, 0, n)
         }
     }
@@ -133,7 +139,7 @@ class ConnexionImapTest {
     fun `STARTTLS chiffre avant d'envoyer le mot de passe`() {
         val port = demarrerEnClair()
         assertEquals(ResultatConnexion.REUSSIE, connexion.tester(compte(port, securite = Securite.STARTTLS)))
-        assertTrue(connexion.lireDerniers(compte(port, securite = Securite.STARTTLS)) is Lecture.Reussie)
+        assertTrue(connexion.relever(compte(port, securite = Securite.STARTTLS), PREMIERE) is Lecture.Reussie)
         assertEquals(
             ResultatConnexion.IDENTIFIANTS_REFUSES, connexion.tester(compte(port, "faux", securite = Securite.STARTTLS)),
         )
@@ -191,7 +197,10 @@ class ConnexionImapTest {
         sources.forEach { boite.store(MimeMessage(null as Session?, it.trimIndent().replace("\n", "\r\n").byteInputStream())) }
     }
 
-    private fun lire(port: Int) = (connexion.lireDerniers(compte(port)) as Lecture.Reussie).mails
+    private fun lire(port: Int) = relever(port).mails
+
+    private fun relever(port: Int, demande: Demande = PREMIERE) =
+        (connexion.relever(compte(port), demande) as Lecture.Reussie).releve
 
     @Test
     fun `les 20 derniers mails sont lus, du plus recent au plus ancien, sans etre marques comme lus`() {
@@ -202,7 +211,7 @@ class ConnexionImapTest {
         assertEquals((22 downTo 3).map { "Mail $it" }, mails.map { it.objet })
         assertEquals("Client 22", mails[0].nom)
         assertEquals("client22@exemple.com", mails[0].adresse)
-        assertEquals("Bonjour 22", mails[0].extrait)
+        assertEquals("Bonjour 22", mails[0].texte)
         assertTrue(mails[0].recu > 0)
         val boite = serveur!!.managers.imapHostManager.getInbox(serveur!!.userManager.getUser("contact@exemple.fr"))
         assertEquals(23, boite.messageCount)
@@ -256,10 +265,10 @@ class ConnexionImapTest {
         val (abime, versions, accents) = lire(port)
         assertEquals("Mairie de Vélizy", accents.nom)
         assertEquals("Réunion publique", accents.objet)
-        assertEquals("Vous êtes invité", accents.extrait)
+        assertEquals("Vous êtes invité", accents.texte)
         assertEquals("agence@exemple.com", versions.nom)
         assertEquals("", versions.objet)
-        assertEquals("version simple", versions.extrait)
+        assertEquals("version simple", versions.texte)
         assertEquals("pas une adresse <<>>", abime.nom)
         assertEquals("=?inconnu?Q?abc?=", abime.objet)
         assertTrue(abime.recu > 0)
@@ -271,13 +280,13 @@ class ConnexionImapTest {
         coupure = "BODY.PEEK["
         val port = demarrer()
         deposer("Subject: un\n\nBonjour", "Subject: deux\n\nBonjour")
-        assertEquals(Lecture.Ratee(ResultatConnexion.SERVEUR_MUET), connexion.lireDerniers(compte(port)))
+        assertEquals(Lecture.Ratee(ResultatConnexion.SERVEUR_MUET), connexion.relever(compte(port), PREMIERE))
     }
 
     @Test
     fun `une lecture ratee donne la raison`() {
         assertEquals(
-            Lecture.Ratee(ResultatConnexion.IDENTIFIANTS_REFUSES), connexion.lireDerniers(compte(demarrer(), motDePasse = "faux")),
+            Lecture.Ratee(ResultatConnexion.IDENTIFIANTS_REFUSES), connexion.relever(compte(demarrer(), motDePasse = "faux"), PREMIERE),
         )
     }
 
@@ -328,7 +337,85 @@ class ConnexionImapTest {
         assertEquals(ResultatConnexion.SERVEUR_INTROUVABLE, connexion.tester(compte(993, nom = "imap.exemple.invalid")))
     }
 
+    @Test
+    fun `ensuite, seuls les nouveaux mails sont lus, les plus anciens d'abord`() {
+        val port = demarrer()
+        deposer("Subject: un\n\nBonjour", "Subject: deux\n\nBonjour")
+        val debut = relever(port)
+        val suite = Demande(debut.uidValidite, debut.dernierUid, suivis = debut.mails.map { it.uid }.toSet() + 99)
+        val vide = relever(port, suite)
+        assertEquals(emptyList<Mail>(), vide.mails)
+        assertEquals(setOf(99L), vide.disparus)
+        assertEquals(debut.dernierUid, vide.dernierUid)
+        deposer("Subject: trois\n\nBonjour")
+        assertEquals(listOf("trois"), relever(port, suite).mails.map { it.objet })
+        // Une nouvelle numérotation du serveur : on repart des derniers mails.
+        assertEquals(3, relever(port, suite.copy(uidValidite = 12345)).mails.size)
+    }
+
+    @Test
+    fun `le texte lu s'arrete a 1500 caracteres`() {
+        val port = demarrer()
+        deposer("Subject: long\n\n" + "a".repeat(5000))
+        assertEquals(1500, lire(port).single().texte.length)
+    }
+
+    private fun envoyer(dossier: String, vararg entetes: String) {
+        val s = serveur!!
+        val gestion = s.managers.imapHostManager
+        val utilisateur = s.userManager.getUser("contact@exemple.fr")
+        val boite = gestion.getFolder(utilisateur, dossier) ?: gestion.createMailbox(utilisateur, dossier)
+        entetes.forEach { boite.store(MimeMessage(null as Session?, "$it\r\n\r\nBonjour".byteInputStream())) }
+    }
+
+    @Test
+    fun `les gens a qui l'utilisateur a deja ecrit sont reconnus, a l'adresse exacte`() {
+        val port = demarrer()
+        envoyer(
+            "Sent", "To: Claire <Claire@Client.example>, bob@autre.example", "Cc: \"Paul, M\" <paul@copie.example>",
+            "Bcc: zoe@cachee.example", "To: ami@gmail.com",
+        )
+        val adresses = mapOf(
+            "claire@client.example" to Lien.ECRIT, "paul@copie.example" to Lien.ECRIT, "zoe@cachee.example" to Lien.ECRIT,
+            "marc@client.example" to Lien.MEME_DOMAINE, "laire@client.example" to Lien.MEME_DOMAINE,
+            "x@client.example.pirate.example" to Lien.AUCUN, "x@ient.example" to Lien.AUCUN, "inconnu@gmail.com" to Lien.AUCUN,
+            "zoé@client.example" to Lien.AUCUN,
+        )
+        deposer(*adresses.keys.map { "From: $it\nSubject: s\n\nBonjour" }.toTypedArray())
+        val releve = relever(port)
+        assertEquals(adresses, releve.liens)
+        assertEquals(emptyList<String>(), releve.dossiersPossibles)
+    }
+
+    @Test
+    fun `sans dossier Envoyes reconnu, l'app propose les dossiers, puis utilise celui choisi`() {
+        val port = demarrer()
+        envoyer("Mes courriers", "To: claire@client.example")
+        deposer("From: claire@client.example\n\nBonjour")
+        val releve = relever(port)
+        assertEquals(listOf("Mes courriers"), releve.dossiersPossibles)
+        assertEquals(emptyMap<String, Lien>(), releve.liens)
+
+        val suite = Demande(releve.uidValidite, releve.dernierUid, sansLien = setOf("claire@client.example"))
+        assertEquals(mapOf("claire@client.example" to Lien.ECRIT), relever(port, suite.copy(dossierEnvoyes = "Mes courriers")).liens)
+        assertEquals(mapOf("claire@client.example" to Lien.AUCUN), relever(port, suite.copy(dossierEnvoyes = "")).liens)
+    }
+
+    @Test
+    fun `une recherche refusee dans les envoyes n'empeche pas de lire les nouveaux mails`() {
+        val port = demarrer()
+        envoyer("Sent", "To: claire@client.example")
+        deposer("From: claire@client.example\nSubject: s\n\nBonjour")
+        refus = "SEARCH"
+        val releve = relever(port)
+        assertEquals(listOf("s"), releve.mails.map { it.objet })
+        assertEquals(emptyMap<String, Lien>(), releve.liens)
+        assertEquals(listOf("Sent"), releve.dossiersPossibles)
+    }
+
     private companion object {
+        val PREMIERE = Demande(uidValidite = null, dernierUid = 0)
+
         /** Ce que fait la vérification d'Android : le nom demandé doit être dans le certificat. */
         val NOM_DU_CERTIFICAT = HostnameVerifier { nom, session ->
             (session.peerCertificates.first() as X509Certificate).subjectAlternativeNames.any { it[1] == nom }

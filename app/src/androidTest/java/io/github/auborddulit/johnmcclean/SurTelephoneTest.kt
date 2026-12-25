@@ -1,18 +1,31 @@
 package io.github.auborddulit.johnmcclean
 
+import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.auborddulit.johnmcclean.mail.CoffreFort
 import io.github.auborddulit.johnmcclean.mail.Compte
 import io.github.auborddulit.johnmcclean.mail.ConnexionImap
+import io.github.auborddulit.johnmcclean.mail.Demande
 import io.github.auborddulit.johnmcclean.mail.Lecture
+import io.github.auborddulit.johnmcclean.mail.Lien
 import io.github.auborddulit.johnmcclean.mail.ResultatConnexion
 import io.github.auborddulit.johnmcclean.mail.Securite
+import io.github.auborddulit.johnmcclean.tri.Avis
+import io.github.auborddulit.johnmcclean.tri.Base
+import io.github.auborddulit.johnmcclean.tri.Categorie
+import io.github.auborddulit.johnmcclean.tri.ClientClaude
+import io.github.auborddulit.johnmcclean.tri.MailPourIa
+import io.github.auborddulit.johnmcclean.tri.MailTrie
+import io.github.auborddulit.johnmcclean.tri.Modele
+import io.github.auborddulit.johnmcclean.tri.ReponseIa
+import io.github.auborddulit.johnmcclean.tri.Stock
 import java.io.IOException
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.util.Collections
+import javax.net.ssl.HttpsURLConnection
 import javax.net.ssl.SSLSocket
 import okhttp3.tls.HandshakeCertificates
 import okhttp3.tls.HeldCertificate
@@ -56,13 +69,16 @@ class SurTelephoneTest {
     /** Android n'a pas les mêmes outils que l'ordinateur pour décoder un mail : on le vérifie ici. */
     @Test
     fun un_mail_a_deux_versions_se_lit_sans_etre_marque_comme_lu() {
-        val lecture = ConnexionImap(confiance).lireDerniers(compte(demarrer("localhost"))) as Lecture.Reussie
-        val mail = lecture.mails.single()
+        val lecture = ConnexionImap(confiance).relever(compte(demarrer("localhost")), Demande(null, 0)) as Lecture.Reussie
+        val mail = lecture.releve.mails.single()
         assertEquals("Mairie de Vélizy", mail.nom)
         assertEquals("Réunion publique", mail.objet)
-        assertEquals("Vous êtes invité", mail.extrait)
+        assertEquals("Vous êtes invité", mail.texte)
         assertTrue(mail.recu > 0)
-        assertTrue(recu.none { "BODY[" in it || "STORE" in it })
+        // Le dossier des envoyés est trouvé par son rôle, même si son nom ne dit rien, et seulement lu.
+        assertEquals(mapOf("mairie@exemple.com" to Lien.ECRIT), lecture.releve.liens)
+        assertNotNull(recu.find { "EXAMINE Archives2" in it })
+        assertTrue(recu.none { "BODY[" in it || "STORE" in it || "SELECT" in it })
     }
 
     @Test
@@ -86,6 +102,52 @@ class SurTelephoneTest {
         val mauvais = compte(demarrerEnClair("autre.exemple.com")).copy(securite = Securite.STARTTLS)
         assertEquals(ResultatConnexion.CERTIFICAT_REFUSE, ConnexionImap(confiance).tester(mauvais))
         assertTrue(recu.none { "LOGIN" in it || "AUTHENTICATE" in it })
+    }
+
+    /** L'appel à l'IA passe par les outils réseau d'Android, différents de ceux de l'ordinateur. */
+    @Test
+    fun l_IA_est_appelee_en_https_et_sa_reponse_est_lue() {
+        val certificat = HeldCertificate.Builder().signedBy(autorite).addSubjectAlternativeName("localhost").build()
+        val serveur = HandshakeCertificates.Builder().heldCertificate(certificat).build().sslContext()
+            .serverSocketFactory.createServerSocket(0, 5, InetAddress.getByName("localhost")).also { prise = it }
+        enFond {
+            serveur.accept().use { client ->
+                val lecteur = client.getInputStream().bufferedReader()
+                var taille = 0
+                while (true) {
+                    val ligne = lecteur.readLine().orEmpty().ifEmpty { break }
+                    recu += ligne.lowercase()
+                    if (ligne.startsWith("content-length:", ignoreCase = true)) taille = ligne.substringAfter(':').trim().toInt()
+                }
+                repeat(taille) { lecteur.read() }
+                val texte = "{\\\"categorie\\\":\\\"NORMAL\\\",\\\"score\\\":0.8,\\\"raison\\\":\\\"Demande de devis\\\"}"
+                val corps = "{\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"$texte\"}]}"
+                client.getOutputStream().write("HTTP/1.1 200 OK\r\nContent-Length: ${corps.length}\r\n\r\n$corps".toByteArray())
+            }
+        }
+        val habituel = HttpsURLConnection.getDefaultSSLSocketFactory()
+        val mail = MailPourIa("a@exemple.com", "Devis", "Bonjour", Lien.AUCUN)
+        val ia = ClientClaude("https://localhost:${serveur.localPort}/")
+        try {
+            HttpsURLConnection.setDefaultSSLSocketFactory(confiance)
+            assertEquals(ReponseIa.Classe(Categorie.NORMAL, 0.8, "Demande de devis"), ia.classer("cle-inventee", Modele.HAIKU, "socle", mail))
+        } finally {
+            HttpsURLConnection.setDefaultSSLSocketFactory(habituel)
+        }
+        assertTrue("x-api-key: cle-inventee" in recu)
+        // Android annonce d'habitude le modèle du téléphone : l'app ne doit pas le laisser faire.
+        assertTrue("user-agent: johnmcclean" in recu)
+    }
+
+    @Test
+    fun les_mails_tries_sont_chiffres_et_relus() {
+        val base = Room.inMemoryDatabaseBuilder(contexte, Base::class.java).build()
+        val stock = Stock(base.acces(), CoffreFort(contexte))
+        val mail = MailTrie(7, "Claire", "claire@exemple.com", "Objet é", 5, "Bonjour", Lien.AUCUN, avis = Avis.GARDER)
+        assertTrue(stock.ecrire(listOf(mail)))
+        assertEquals(listOf(mail), Stock(base.acces(), CoffreFort(contexte)).mails())
+        assertTrue(base.acces().lignes().none { "claire" in it.contenu })
+        base.close()
     }
 
     /** Le même faux serveur, qui commence en clair puis chiffre à la demande de l'app. */
@@ -129,7 +191,10 @@ class SurTelephoneTest {
         client.getInputStream().bufferedReader().forEachLine { ligne ->
             recu += ligne
             val numero = ligne.substringBefore(' ')
-            if ("BODY.PEEK[HEADER" in ligne) {
+            if ("HEADER.FIELDS (To" in ligne) {
+                val enTetes = "To: Mairie <mairie@exemple.com>\r\n\r\n"
+                dire("* 1 FETCH (BODY[HEADER.FIELDS (To)] {${enTetes.length}}\r\n$enTetes)")
+            } else if ("BODY.PEEK[HEADER" in ligne) {
                 val enTetes = "From: =?ISO-8859-1?Q?Mairie_de_V=E9lizy?= <mairie@exemple.com>\r\n" +
                     "Subject: =?UTF-8?B?UsOpdW5pb24gcHVibGlxdWU=?=\r\n\r\n"
                 val partie = { type: String -> "(\"text\" \"$type\" (\"charset\" \"iso-8859-1\") NIL NIL \"quoted-printable\" ${TEXTE.length} 1)" }
@@ -143,7 +208,8 @@ class SurTelephoneTest {
             }
             when (ligne.split(' ').getOrNull(1)?.uppercase()) {
                 "CAPABILITY" -> dire("* CAPABILITY IMAP4rev1")
-                "LIST" -> dire("* LIST () \"/\" INBOX")
+                "LIST" -> { dire("* LIST () \"/\" INBOX"); dire("* LIST (\\Sent) \"/\" Archives2") }
+                "SEARCH" -> dire("* SEARCH 1")
                 "EXAMINE" -> { dire("* 1 EXISTS"); dire("* 0 RECENT"); dire("* FLAGS (\\Seen)"); dire("* OK [UIDVALIDITY 1] ok") }
                 "LOGOUT" -> dire("* BYE fin")
             }

@@ -12,24 +12,42 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import io.github.auborddulit.johnmcclean.tri.PanneIa
 import io.github.auborddulit.kit.Aide
 import io.github.auborddulit.kit.Carte
 import io.github.auborddulit.kit.Kit
 
 /** Ce qui s'est passé, quoi faire, puis ce qui reste intact. Lu tout de suite par le lecteur d'écran. */
 @Composable
-fun Encadre(probleme: Probleme, intact: String, modifier: Modifier = Modifier, boutons: @Composable ColumnScope.() -> Unit = {}) {
+fun Encadre(titre: String, texte: String, intact: String?, modifier: Modifier = Modifier, boutons: @Composable ColumnScope.() -> Unit = {}) {
     val c = Kit.couleurs
-    val (titre, texte) = textes(probleme)
     Carte(
         modifier.border(1.dp, c.erreur, RoundedCornerShape(16.dp)).semantics { liveRegion = LiveRegionMode.Polite },
         espacement = 4.dp,
     ) {
-        Text(stringResource(titre), style = MaterialTheme.typography.titleMedium, color = c.erreur)
-        Text(stringResource(texte), style = MaterialTheme.typography.bodyMedium, color = c.texte)
-        Aide(intact)
+        Text(titre, style = MaterialTheme.typography.titleMedium, color = c.erreur)
+        Text(texte, style = MaterialTheme.typography.bodyMedium, color = c.texte)
+        if (intact != null) Aide(intact)
         boutons()
     }
+}
+
+@Composable
+fun Encadre(probleme: Probleme, intact: String, modifier: Modifier = Modifier, boutons: @Composable ColumnScope.() -> Unit = {}) {
+    val (titre, texte) = textes(probleme)
+    Encadre(stringResource(titre), stringResource(texte), intact, modifier, boutons)
+}
+
+/** Le titre d'une panne de l'IA, et quoi faire. */
+fun textes(p: PanneIa): Pair<Int, Int> = when (p) {
+    PanneIa.CLE_REFUSEE -> R.string.ia_cle_refusee to R.string.ia_cle_refusee_texte
+    PanneIa.CREDIT_EPUISE -> R.string.ia_credit to R.string.ia_credit_texte
+    PanneIa.PLAFOND_CLAUDE -> R.string.ia_plafond to R.string.ia_plafond_texte
+    PanneIa.MODELE_INDISPONIBLE -> R.string.ia_modele to R.string.ia_modele_texte
+    PanneIa.DEBORDEE -> R.string.ia_debordee to R.string.ia_debordee_texte
+    PanneIa.SANS_RESEAU -> R.string.ia_reseau to R.string.ia_reseau_texte
+    PanneIa.DEMANDE_REFUSEE -> R.string.ia_demande to R.string.ia_demande_texte
+    PanneIa.LIMITE_DU_JOUR -> R.string.ia_limite to R.string.ia_limite_texte
 }
 
 private fun textes(p: Probleme): Pair<Int, Int> = when (p) {

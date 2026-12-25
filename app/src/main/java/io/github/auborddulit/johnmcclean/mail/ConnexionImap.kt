@@ -8,6 +8,7 @@ import jakarta.mail.Message
 import jakarta.mail.MessageRemovedException
 import jakarta.mail.MessagingException
 import jakarta.mail.Session
+import jakarta.mail.Store
 import jakarta.mail.StoreClosedException
 import jakarta.mail.UIDFolder
 import jakarta.mail.internet.MailDateFormat
@@ -36,9 +37,9 @@ enum class ResultatConnexion {
     AUTRE_ERREUR,
 }
 
-/** Le résultat d'une lecture : les mails, ou la raison de l'échec. */
+/** Le résultat d'un passage : ce qui a été relevé, ou la raison de l'échec. */
 sealed interface Lecture {
-    data class Reussie(val mails: List<Mail>) : Lecture
+    data class Reussie(val releve: Releve) : Lecture
     data class Ratee(val raison: ResultatConnexion) : Lecture
 }
 
@@ -53,13 +54,40 @@ class ConnexionImap(
     private val verificateurDeNom: HostnameVerifier = HttpsURLConnection.getDefaultHostnameVerifier(),
 ) {
     /** Se connecte, ouvre la boîte de réception en lecture seule, puis referme. Ne modifie rien. */
-    fun tester(compte: Compte): ResultatConnexion = avecReception(compte, { ResultatConnexion.REUSSIE }, { it })
+    fun tester(compte: Compte): ResultatConnexion =
+        avecBoite(compte, { boite -> boite.dossier("INBOX") { ResultatConnexion.REUSSIE } }, { it })
 
-    /** Les [nombre] derniers mails reçus, du plus récent au plus ancien. Aucun n'est marqué comme lu. */
-    fun lireDerniers(compte: Compte, nombre: Int = 20): Lecture =
-        avecReception(compte, { Lecture.Reussie(derniers(it, nombre)) }, { Lecture.Ratee(it) })
+    /**
+     * Relève les nouveaux mails, sans en marquer aucun comme lu. La première fois, les [PREMIERS]
+     * derniers. S'il n'y a rien de nouveau, la connexion se referme aussitôt.
+     */
+    fun relever(compte: Compte, demande: Demande): Lecture =
+        avecBoite(compte, { Lecture.Reussie(relever(it, demande)) }, { Lecture.Ratee(it) })
 
-    private fun <T> avecReception(compte: Compte, travail: (Folder) -> T, echec: (ResultatConnexion) -> T): T {
+    private fun relever(boite: Store, demande: Demande): Releve {
+        val releve = boite.dossier("INBOX") { reception ->
+            val uids = reception as UIDFolder
+            val connue = demande.uidValidite == uids.uidValidity
+            val messages = if (connue) nouveaux(reception, demande.dernierUid) else derniers(reception)
+            val mails = lireTout(reception, messages)
+            val disparus = if (connue && demande.suivis.isNotEmpty()) {
+                val suivis = demande.suivis.toLongArray()
+                val presents = uids.getMessagesByUID(suivis).filterNotNull().filterNot { it.isExpunged }.map(uids::getUID).toSet()
+                demande.suivis - presents
+            } else {
+                emptySet()
+            }
+            Releve(
+                uidValidite = uids.uidValidity,
+                dernierUid = maxOf(if (connue) demande.dernierUid else 0, mails.maxOfOrNull { it.uid } ?: 0),
+                mails = mails, disparus = disparus,
+            )
+        }
+        val adresses = releve.mails.map { it.adresse } + demande.sansLien
+        return if (adresses.isEmpty()) releve else Envoyes(boite, demande.dossierEnvoyes).completer(releve, adresses.toSet())
+    }
+
+    private fun <T> avecBoite(compte: Compte, travail: (Store) -> T, echec: (ResultatConnexion) -> T): T {
         var nomRefuse = false
         var chiffree = false
         // Appelé dès que la liaison est chiffrée, et avant l'envoi du mot de passe.
@@ -70,12 +98,7 @@ class ConnexionImap(
         return try {
             Session.getInstance(proprietes(compte.securite, verificateur)).getStore(protocole(compte.securite)).use { boite ->
                 boite.connect(compte.serveur, compte.port, compte.identifiant, compte.motDePasse)
-                val reception = boite.getFolder("INBOX")
-                reception.open(Folder.READ_ONLY)
-                val resultat = travail(reception)
-                // « false » : ne jamais effacer définitivement en refermant (règle 2).
-                reception.close(false)
-                resultat
+                travail(boite)
             }
         } catch (e: MessagingException) {
             val raison = if (nomRefuse) ResultatConnexion.CERTIFICAT_REFUSE else traduire(e)
@@ -96,10 +119,21 @@ class ConnexionImap(
         }
     }
 
-    private fun derniers(reception: Folder, nombre: Int): List<Mail> {
+    private fun derniers(reception: Folder): List<Message> {
         val total = reception.messageCount
-        if (total == 0) return emptyList()
-        val messages = reception.getMessages(maxOf(1, total - nombre + 1), total)
+        return if (total == 0) emptyList() else reception.getMessages(maxOf(1, total - PREMIERS + 1), total).toList()
+    }
+
+    /** Les plus anciens d'abord : s'il y en a trop pour un passage, le suivant prend la suite. */
+    private fun nouveaux(reception: Folder, dernierUid: Long): List<Message> {
+        val uids = reception as UIDFolder
+        // Le serveur redonne toujours le dernier mail, même déjà connu.
+        return uids.getMessagesByUID(dernierUid + 1, UIDFolder.LASTUID).filterNotNull()
+            .filter { !it.isExpunged && uids.getUID(it) > dernierUid }.sortedBy(uids::getUID).take(PAR_PASSAGE)
+    }
+
+    private fun lireTout(reception: Folder, messages: List<Message>): List<Mail> {
+        if (messages.isEmpty()) return emptyList()
         val aLire = FetchProfile().apply {
             // Les en-têtes eux-mêmes, et non leur résumé par le serveur (ENVELOPE) : un seul
             // expéditeur mal écrit y ferait échouer toute la lecture.
@@ -110,11 +144,11 @@ class ConnexionImap(
             add(FetchProfile.Item.CONTENT_INFO)
             add(UIDFolder.FetchProfileItem.UID)
         }
-        reception.fetch(messages, aLire)
+        reception.fetch(messages.toTypedArray(), aLire)
         return messages.mapNotNull { message ->
             // Un mail effacé entre-temps est sauté.
             try { reception.lire(message) } catch (_: MessageRemovedException) { null }
-        }.sortedByDescending(Mail::uid) // l'ordre d'arrivée, que l'expéditeur ne peut pas truquer
+        }.sortedByDescending { it.uid }
     }
 
     private fun Folder.lire(message: Message): Mail {
@@ -126,29 +160,8 @@ class ConnexionImap(
             objet = TexteDuMail.couper(EnTetes.texte(siLisible(null) { message.getHeader("Subject")?.firstOrNull() }), 300),
             recu = siLisible(null) { message.receivedDate }?.time
                 ?: siLisible(null) { MailDateFormat().parse(message.getHeader("Date")?.firstOrNull().orEmpty()) }?.time ?: 0L,
-            extrait = siLisible("") { TexteDuMail.debut(message, EXTRAIT) },
+            texte = siLisible("") { TexteDuMail.debut(message, TEXTE) },
         )
-    }
-
-    /** Un mail mal formé reste dans la liste, avec ce qu'on a pu lire. Une connexion perdue arrête tout. */
-    private fun <T> Folder.siLisible(sinon: T, lecture: () -> T): T = try {
-        lecture()
-    } catch (e: FolderClosedException) {
-        throw e
-    } catch (e: StoreClosedException) {
-        throw e
-    } catch (e: MessageRemovedException) {
-        throw e
-    } catch (_: MessagingException) {
-        sinon
-    } catch (e: IOException) {
-        // Angus Mail signale une coupure en pleine lecture par une erreur ordinaire.
-        if (!isOpen) throw FolderClosedException(this, "connexion perdue", e)
-        sinon
-    } catch (_: ParseException) {
-        sinon
-    } catch (_: RuntimeException) {
-        sinon
     }
 
     private fun protocole(securite: Securite) = if (securite == Securite.TLS) "imaps" else "imap"
@@ -204,7 +217,40 @@ class ConnexionImap(
 
     private companion object {
         const val DELAI_MS = "15000"
-        /** Ce que la liste garde du texte : de quoi remplir ses deux lignes. */
-        const val EXTRAIT = 300
+        /** Ce que l'IA lit du texte, au plus. */
+        const val TEXTE = 1500
+        const val PREMIERS = 20
+        const val PAR_PASSAGE = 100
     }
+}
+
+/** Ouvre un dossier en lecture seule, travaille, puis le referme. */
+internal fun <T> Store.dossier(nom: String, travail: (Folder) -> T): T {
+    val dossier = getFolder(nom)
+    dossier.open(Folder.READ_ONLY)
+    val resultat = travail(dossier)
+    // « false » : ne jamais effacer définitivement en refermant (règle 2).
+    dossier.close(false)
+    return resultat
+}
+
+/** Un mail mal formé reste dans la liste, avec ce qu'on a pu lire. Une connexion perdue arrête tout. */
+internal fun <T> Folder.siLisible(sinon: T, lecture: () -> T): T = try {
+    lecture()
+} catch (e: FolderClosedException) {
+    throw e
+} catch (e: StoreClosedException) {
+    throw e
+} catch (e: MessageRemovedException) {
+    throw e
+} catch (_: MessagingException) {
+    sinon
+} catch (e: IOException) {
+    // Angus Mail signale une coupure en pleine lecture par une erreur ordinaire.
+    if (!isOpen) throw FolderClosedException(this, "connexion perdue", e)
+    sinon
+} catch (_: ParseException) {
+    sinon
+} catch (_: RuntimeException) {
+    sinon
 }

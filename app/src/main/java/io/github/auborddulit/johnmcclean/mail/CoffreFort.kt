@@ -21,44 +21,55 @@ class CoffreFort(contexte: Context, private val cle: () -> SecretKey = ::cleDuTe
     private val fichier = contexte.getSharedPreferences("coffre", Context.MODE_PRIVATE)
 
     /** Vrai si le secret est bien écrit sur le téléphone. */
-    fun ecrire(nom: String, secret: String): Boolean = try {
-        val chiffreur = Cipher.getInstance(ALGORITHME)
-        chiffreur.init(Cipher.ENCRYPT_MODE, cle())
-        chiffreur.updateAAD(nom.toByteArray())
-        val chiffre = chiffreur.iv + chiffreur.doFinal(secret.toByteArray())
-        fichier.edit().putString(nom, Base64.encodeToString(chiffre, Base64.NO_WRAP)).commit()
-    } catch (_: GeneralSecurityException) {
-        false
-    } catch (_: ProviderException) {
-        false
+    fun ecrire(nom: String, secret: String): Boolean {
+        val chiffre = Chiffre.fermer(cle, nom, secret) ?: return false
+        return fichier.edit().putString(nom, chiffre).commit()
     }
 
-    fun lire(nom: String): String? {
-        val texte = fichier.getString(nom, null) ?: return null
-        return try {
-            val octets = Base64.decode(texte, Base64.NO_WRAP)
-            val chiffreur = Cipher.getInstance(ALGORITHME)
-            chiffreur.init(Cipher.DECRYPT_MODE, cle(), GCMParameterSpec(128, octets, 0, TAILLE_IV))
-            chiffreur.updateAAD(nom.toByteArray())
-            String(chiffreur.doFinal(octets, TAILLE_IV, octets.size - TAILLE_IV))
-        } catch (_: GeneralSecurityException) {
-            null
-        } catch (_: ProviderException) {
-            null // le coffre d'Android ne répond pas
-        } catch (_: IllegalArgumentException) {
-            null
-        }
-    }
+    fun lire(nom: String): String? = fichier.getString(nom, null)?.let { Chiffre.ouvrir(cle, nom, it) }
 
     fun effacer(nom: String): Boolean = fichier.edit().remove(nom).commit()
 
     companion object {
-        /** Les secrets rangés ici : le compte (avec son mot de passe) et les derniers mails lus. */
+        /** Les secrets rangés ici. */
         const val COMPTE = "compte"
-        const val MAILS = "mails"
+        const val CLE_API = "cle-api"
+        const val CONSIGNES = "consignes"
+        /** La clé qui chiffre le contenu des mails triés (voir Stock). */
+        const val CLE_DES_MAILS = "cle-des-mails"
+        /** La liste de la version 0.1.9 et des précédentes, remplacée par Stock. */
+        const val ANCIENNE_LISTE = "mails"
+    }
+}
 
-        private const val ALGORITHME = "AES/GCM/NoPadding"
-        private const val TAILLE_IV = 12
+/** Chiffre et déchiffre un texte (AES-256-GCM), lié à un nom. Un échec donne null, jamais une erreur. */
+internal object Chiffre {
+    private const val ALGORITHME = "AES/GCM/NoPadding"
+    private const val TAILLE_IV = 12
+
+    fun fermer(cle: () -> SecretKey, nom: String, texte: String): String? = sansErreur {
+        val chiffreur = Cipher.getInstance(ALGORITHME)
+        chiffreur.init(Cipher.ENCRYPT_MODE, cle())
+        chiffreur.updateAAD(nom.toByteArray())
+        Base64.encodeToString(chiffreur.iv + chiffreur.doFinal(texte.toByteArray()), Base64.NO_WRAP)
+    }
+
+    fun ouvrir(cle: () -> SecretKey, nom: String, chiffre: String): String? = sansErreur {
+        val octets = Base64.decode(chiffre, Base64.NO_WRAP)
+        val chiffreur = Cipher.getInstance(ALGORITHME)
+        chiffreur.init(Cipher.DECRYPT_MODE, cle(), GCMParameterSpec(128, octets, 0, TAILLE_IV))
+        chiffreur.updateAAD(nom.toByteArray())
+        String(chiffreur.doFinal(octets, TAILLE_IV, octets.size - TAILLE_IV))
+    }
+
+    private fun sansErreur(travail: () -> String): String? = try {
+        travail()
+    } catch (_: GeneralSecurityException) {
+        null
+    } catch (_: ProviderException) {
+        null // le coffre d'Android ne répond pas
+    } catch (_: IllegalArgumentException) {
+        null
     }
 }
 
