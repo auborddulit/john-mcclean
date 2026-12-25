@@ -53,7 +53,7 @@
     <string name="pb_autre">La connexion a échoué</string>
     <string name="pb_autre_texte">Le serveur a donné une réponse inattendue. Réessaie dans quelques minutes.</string>
     <string name="a_propos_signature">Yippee-ki-yay, démarcheur\u00A0!</string>
-    <string name="a_propos_envoi">Elle se connecte à ta boîte mail, sur le serveur que tu as réglé. Si tu ajoutes une clé API Claude et donnes ton accord, elle envoie aussi à Claude (société Anthropic) l\'expéditeur, l\'objet et le début du texte des mails d\'inconnus, pour les trier. Toujours par une liaison chiffrée. Rien n\'est envoyé ailleurs.</string>
+    <string name="a_propos_envoi">Elle se connecte à ta boîte mail, sur le serveur que tu as réglé. Si tu ajoutes une clé API Claude et donnes ton accord, elle envoie aussi à Claude (société Anthropic) l\'expéditeur, l\'objet et le début du texte des mails d\'inconnus, pour les trier. Le tri se fait aussi quand l\'app est fermée, toujours par une liaison chiffrée. Rien n\'est envoyé ailleurs.</string>
     <string name="a_propos_version">%1$s · Quoi de neuf</string>
 
     <string name="liste_en_cours">Lecture de tes mails…</string>
@@ -110,7 +110,7 @@
     <string name="envoyes_aucun">Je n\'en ai pas</string>
     <string name="envoyes_aucun_aide">L\'IA triera tous les expéditeurs absents de tes listes</string>
     <string name="ia_reessaiera">L\'app réessaiera à la prochaine analyse.</string>
-    <string name="ia_cle_refusee">Clé refusée</string>
+    <string name="ia_cle_refusee">Clé API refusée</string>
     <string name="ia_cle_refusee_texte">Claude n\'accepte pas ta clé API. Vérifie-la dans les réglages, ou crée-en une nouvelle sur le site de Claude.</string>
     <string name="ia_credit">Crédit épuisé</string>
     <string name="ia_credit_texte">Recharge ton crédit sur le site de Claude.</string>
@@ -140,7 +140,7 @@
     <string name="limite_aide">Le nombre de mails que l\'IA peut trier chaque jour, pour borner ta dépense.</string>
     <string name="ia_note">L\'expéditeur, l\'objet et le début des mails d\'inconnus partent vers l\'API Claude.</string>
     <string name="cle_ce_qui_sort">Ce qui sort de ton téléphone</string>
-    <string name="cle_envoi">Pour chaque mail d\'un inconnu, l\'app envoie à Claude (société Anthropic)\u00A0:</string>
+    <string name="cle_envoi">Pour chaque mail d\'un inconnu, même quand l\'app est fermée, elle envoie à Claude (société Anthropic)\u00A0:</string>
     <string name="cle_envoi_liste">• l\'expéditeur\n• l\'objet\n• le début du texte (1 500 caractères)</string>
     <string name="cle_jamais">Jamais les pièces jointes, ni les mails des personnes à qui tu as déjà écrit.</string>
     <string name="cle_sans">Sans clé, l\'app trie seulement avec tes listes.</string>
@@ -184,5 +184,42 @@
         <item quantity="one">L\'IA n\'a pas pu trier %1$d mail. Il n\'a pas bougé.</item>
         <item quantity="many">L\'IA n\'a pas pu trier %1$d mails. Ils n\'ont pas bougé.</item>
         <item quantity="other">L\'IA n\'a pas pu trier %1$d mails. Ils n\'ont pas bougé.</item>
+    </plurals>
+    <string name="frequence">Fréquence</string>
+    <string name="frequence_quart">15 min</string>
+    <string name="frequence_heure">1 h</string>
+    <string name="frequence_jour">1 jour</string>
+    <string name="frequence_aide">Android peut décaler les passages, surtout la nuit.</string>
+    <string name="notif_question">Une notification par jour\u00A0?</string>
+    <string name="notif_question_texte">Vers %1$s en semaine, l\'app te dit combien de mails sont à trier. Rien les jours calmes.</string>
+    <string name="notif_oui">Oui</string>
+    <string name="notif_non">Non merci</string>
+    <string name="notif_jour">Notification du jour</string>
+    <string name="notif_jour_aide">Combien de mails sont à trier. Rien les jours calmes.</string>
+    <string name="notif_me_prevenir">Me prévenir</string>
+    <string name="notif_heure">Heure</string>
+    <string name="notif_heure_titre">Heure de la notification</string>
+    <string name="notif_jours">Jours</string>
+    <string name="notif_jours_aide">Les mails d\'un jour sans notification sont annoncés la fois suivante.</string>
+    <string name="notif_aucun_jour">Choisis au moins un jour, sinon tu ne seras pas prévenu.</string>
+    <string name="notif_jamais">Jamais</string>
+    <string name="notif_bloquee">Bloquée</string>
+    <string name="notif_bloquee_texte">Android bloque les notifications de l\'app.</string>
+    <string name="notif_reglages_android">Ouvrir les réglages d\'Android</string>
+    <string name="notif_a_verifier">%1$d à vérifier</string>
+    <string name="notif_arret">Le tri est arrêté</string>
+    <string name="notif_arret_texte">%1$s. Touche pour voir quoi faire.</string>
+    <string name="notif_arret_et_mails">%1$s · %2$s</string>
+    <string name="notif_envoyes">Dossier des mails envoyés introuvable</string>
+    <string name="ok">OK</string>
+    <plurals name="notif_nouveaux">
+        <item quantity="one">%1$d nouveau mail à trier</item>
+        <item quantity="many">%1$d nouveaux mails à trier</item>
+        <item quantity="other">%1$d nouveaux mails à trier</item>
+    </plurals>
+    <plurals name="notif_demarchages">
+        <item quantity="one">%1$d démarchage</item>
+        <item quantity="many">%1$d démarchages</item>
+        <item quantity="other">%1$d démarchages</item>
     </plurals>
 </resources>

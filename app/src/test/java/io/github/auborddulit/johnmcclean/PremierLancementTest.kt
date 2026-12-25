@@ -5,27 +5,40 @@ import android.content.pm.PackageManager
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.work.testing.WorkManagerTestInitHelper
 import io.github.auborddulit.kit.Accent
 import io.github.auborddulit.kit.ModeTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
+import org.junit.rules.ExternalResource
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /** Les gestes de base sur le téléphone, rejoués à chaque fabrication. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "fr-w412dp-h915dp-xxhdpi")
 class PremierLancementTest {
-    @get:Rule
+    /** Robolectric ne démarre pas tout seul le planificateur d'Android. */
+    @get:Rule(order = 0)
+    val planificateur = object : ExternalResource() {
+        override fun before() = WorkManagerTestInitHelper.initializeTestWorkManager(RuntimeEnvironment.getApplication())
+    }
+
+    @get:Rule(order = 1)
     val regle = createAndroidComposeRule<MainActivity>()
 
     @Test
@@ -43,8 +56,8 @@ class PremierLancementTest {
     @Test
     fun `le theme et la couleur choisis restent apres une fermeture`() {
         regle.onNodeWithContentDescription("Réglages").performClick()
-        regle.onNodeWithText("Sombre").performClick()
-        regle.onNodeWithContentDescription("Prune").performClick()
+        regle.onNodeWithText("Sombre").performScrollTo().performClick()
+        regle.onNodeWithContentDescription("Prune").performScrollTo().performClick()
 
         val preferences = Preferences(regle.activity)
         assertEquals(ModeTheme.SOMBRE, preferences.theme)
@@ -107,11 +120,31 @@ class PremierLancementTest {
     }
 
     @Test
-    fun `l'app ne demande que l'acces a internet`() {
+    fun `la frequence et la notification du jour se reglent`() {
+        regle.onNodeWithContentDescription("Réglages").performClick()
+        regle.onNodeWithText("15 min").performScrollTo().assertIsSelected()
+        regle.onNodeWithText("1 h").performClick().assertIsSelected()
+        regle.onNodeWithText("Notification du jour").performScrollTo().performClick()
+        regle.onNodeWithText("Heure").assertDoesNotExist()
+        regle.onNodeWithText("Me prévenir").performClick()
+        assertEquals(listOf(Manifest.permission.POST_NOTIFICATIONS), shadowOf(regle.activity).lastRequestedPermission?.requestedPermissions?.toList())
+        assertEquals(2, regle.onAllNodesWithText("18:00").fetchSemanticsNodes().size) // la ligne et le panneau
+        regle.onNodeWithContentDescription("samedi").assertIsOff().performClick().assertIsOn()
+    }
+
+    @Test
+    fun `l'app ne demande que le strict necessaire`() {
         val paquet = regle.activity.packageName
         val permissions = regle.activity.packageManager
             .getPackageInfo(paquet, PackageManager.GET_PERMISSIONS).requestedPermissions.orEmpty()
             .filterNot { it.startsWith(paquet) }
-        assertEquals(listOf(Manifest.permission.INTERNET), permissions)
+        // Les deux dernières viennent de WorkManager : savoir s'il y a du réseau, et finir un passage téléphone en veille.
+        assertEquals(
+            setOf(
+                Manifest.permission.INTERNET, Manifest.permission.POST_NOTIFICATIONS, Manifest.permission.RECEIVE_BOOT_COMPLETED,
+                Manifest.permission.ACCESS_NETWORK_STATE, Manifest.permission.WAKE_LOCK,
+            ),
+            permissions.toSet(),
+        )
     }
 }

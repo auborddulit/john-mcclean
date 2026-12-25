@@ -25,7 +25,7 @@ class IaViewModelTest {
     private var reponse: ReponseIa = Essais.DEMARCHAGE
     private var activations = 0
 
-    @After fun fermer() = e.base.close()
+    @After fun fermer() = e.fermer()
 
     private fun modele() = IaViewModel(e.app, e.coffre, e.reglages, { cle, _, _, mail -> essais += cle to mail; reponse }, Dispatchers.Unconfined)
         .apply { surActivation = { activations++ } }

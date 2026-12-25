@@ -7,7 +7,8 @@
   (version 0.1.5, testée sur le téléphone avec une boîte de test)
 - [x] 3. Lecture et affichage des 20 derniers mails, sans IA
   (version 0.1.7, testée sur le téléphone)
-- [ ] 4. Classement par IA en mode test
+- [x] 4. Classement par IA en mode test
+  (version 0.1.11, testée sur le téléphone avec une vraie clé et la boîte de test)
 - [ ] 5. Passage toutes les 15 min et notification du jour
 - [ ] 6. Déplacement et annulation
 - [ ] 7. Rapport de tri, essai et versions des consignes
@@ -49,6 +50,16 @@
   - Les mails normaux sont repliés en bas, dans « Gardés » ; « Écarter » y corrige une erreur.
   - L'historique attend l'étape 6 : pas encore de sélecteur sur l'accueil.
   - L'utilisateur a un forfait Claude Max, qui comprend un crédit pour l'API.
+- Étape 5 : écrans validés (`maquettes/08-etape-5-*.png`).
+  - L'app trie toute seule, même fermée : toutes les 15 min, 1 h ou 1 jour. Avec une clé et
+    l'accord, les mails d'inconnus partent alors vers Claude sans qu'on ouvre l'app (100 par jour
+    au plus).
+  - Notification du jour vers 18 h, du lundi au vendredi. L'heure se choisit sur une horloge et
+    les jours un par un. Les mails d'un jour sans notification sont annoncés la fois suivante.
+  - Des chiffres seulement, jamais de nom : elle peut s'afficher sur l'écran verrouillé.
+  - Jour calme : aucune notification. Tri arrêté (clé refusée, crédit épuisé…) : la
+    notification du jour le dit, sans en ajouter une autre.
+  - L'accueil pose la question une seule fois ; Android demande ensuite l'autorisation.
 
 Choix techniques :
 - Android 10 au minimum (minSdk 29), comme l'app d'essai du kit. Les modules du kit
@@ -76,12 +87,25 @@ Choix techniques :
   l'utilisateur n'a pas montré le bon dossier (encadré ajouté, absent des maquettes).
 - « Effacer la clé » a été ajouté sous la clé API, comme « Oublier ce compte » (absent des maquettes).
 - « Garder », « Écarter » et les listes s'enregistrent dans l'app ; rien ne part vers la boîte.
+- Passages : WorkManager 2.12.0 (Apache 2.0), sans service permanent. Après un échec, l'attente
+  double à chaque fois, de 15 min à 5 h ; un passage réussi à la main remet le rythme normal.
+- Notification : deux alarmes d'Android sans autorisation spéciale, l'une à dix minutes près, l'autre
+  pour un téléphone endormi (retard possible). Elle raconte les derniers passages sans se
+  connecter. Téléphone éteint à l'heure dite : elle est rattrapée ensuite, un jour choisi.
+- `PassagesSurTelephoneTest` réussi sur Android 11 le 2026-12-25, ainsi qu'un passage et une
+  notification app fermée. La demande d'autorisation (Android 13 et plus) reste à voir sur le téléphone.
+- En sombre, les panneaux du bas sont gris comme sur les maquettes (`fondFenetre`), et non plus noirs.
+- Une coupure de réseau ou de serveur n'est annoncée que si elle dure plus de 3 h.
+- Un mail refusé par l'API n'est représenté qu'une fois par jour, pour ne pas user la limite.
+- Permissions en plus : notifications, démarrage du téléphone, état du réseau et veille (les deux
+  dernières viennent de WorkManager).
+- « Bloquée » et « Ouvrir les réglages d'Android » ont été ajoutés pour le cas où Android
+  empêche la notification (absents des maquettes).
 - Un champ dans une fenêtre bloque l'outil de test de l'ordinateur : `AjoutSurTelephoneTest`
-  se lance à la main, comme `SurTelephoneTest`.
+  se lance à la main, comme `SurTelephoneTest` et `PassagesSurTelephoneTest`.
 - `Champ` (champ à remplir) n'existe pas dans le kit : à y proposer un jour.
 
 ## Questions en attente
-- Étape 5 : à quelle heure envoyer la notification du jour ?
 - Étape 8, demandé par l'utilisateur le 2026-12-25 : envisager que l'app **envoie** elle-même la
   réponse RGPD qui demande des comptes sur ses données. Le brouillon prévu pose déjà la
   question (art. 15), mais l'envoi contredit la règle 1 (« n'envoie aucun mail »). À trancher

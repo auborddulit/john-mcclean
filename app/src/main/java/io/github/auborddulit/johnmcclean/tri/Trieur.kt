@@ -13,8 +13,11 @@ import io.github.auborddulit.johnmcclean.mail.ResultatConnexion
 import io.github.auborddulit.johnmcclean.mail.TexteDuMail
 import java.time.Instant
 import java.time.ZoneId
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -29,7 +32,10 @@ data class Bilan(
     val connexion: ResultatConnexion? = null,
     val ia: PanneIa? = null,
     val dossiersPossibles: List<String> = emptyList(),
-)
+) {
+    /** Un échec qui fait espacer les passages. La limite du jour et un mail refusé tout seul n'en sont pas. */
+    val enPanne get() = connexion != null || (ia != null && ia != PanneIa.LIMITE_DU_JOUR && ia != PanneIa.DEMANDE_REFUSEE)
+}
 
 /**
  * Un passage : relever les nouveaux mails, puis trier ceux qui ne le sont pas encore. Rien n'est modifié
@@ -46,15 +52,18 @@ class Trieur(
 ) {
     /** Si la boîte n'est plus la même, oublie les mails de l'ancienne. Les listes d'expéditeurs restent. */
     fun verifierBoite() {
-        val compte = coffre.lire(CoffreFort.COMPTE)?.let(Compte::depuisTexte)
-        val boite = compte?.let { "${it.identifiant}|${it.serveur}".hashCode() } ?: 0
+        val boite = boite(coffre.lire(CoffreFort.COMPTE)?.let(Compte::depuisTexte))
         if (boite != reglages.boite || stock.illisible()) {
             stock.vider()
             reglages.changerDeBoite(boite)
         }
     }
 
-    suspend fun passer(etape: (Etape) -> Unit): Bilan = UN_SEUL.withLock {
+    private fun boite(compte: Compte?): Int = compte?.let { "${it.identifiant}|${it.serveur}".hashCode() } ?: 0
+
+    /** [automatique] : personne n'attend devant l'écran. Un mail refusé par Claude n'est alors représenté qu'une fois par jour. */
+    suspend fun passer(automatique: Boolean = false, etape: (Etape) -> Unit): Bilan = UN_SEUL.withLock {
+        val debut = coffre.empreinte(CoffreFort.COMPTE)
         val compte = coffre.lire(CoffreFort.COMPTE)?.let(Compte::depuisTexte) ?: return@withLock Bilan()
         etape(Etape.Lecture)
         verifierBoite()
@@ -70,13 +79,33 @@ class Trieur(
         )
         // La boîte a pu changer pendant la lecture : ne rien écrire de l'ancienne.
         currentCoroutineContext().ensureActive()
-        when (lecture) {
+        val bilan = when (lecture) {
             is Lecture.Ratee -> Bilan(connexion = lecture.raison)
             is Lecture.Reussie -> {
                 ranger(lecture.releve)
-                Bilan(ia = trier(etape), dossiersPossibles = lecture.releve.dossiersPossibles)
+                val changee = { boiteChangee(compte, debut) }
+                val panne = if (changee()) null else trier(automatique, changee, etape)
+                Bilan(ia = panne, dossiersPossibles = lecture.releve.dossiersPossibles)
             }
         }
+        reglages.noterBilan(bilan, maintenant())
+        // Après avoir tout écrit : si le compte change plus tard, c'est l'écran Compte qui effacera.
+        if (boiteChangee(compte, debut)) {
+            stock.vider()
+            reglages.changerDeBoite(boite(coffre.lire(CoffreFort.COMPTE)?.let(Compte::depuisTexte)))
+            return@withLock Bilan()
+        }
+        TERMINES.tryEmit(Unit)
+        bilan
+    }
+
+    /** Vrai si l'utilisateur a changé ou oublié son compte pendant un passage automatique, que rien n'arrête. */
+    private fun boiteChangee(compte: Compte, debut: String?): Boolean {
+        val actuelle = coffre.empreinte(CoffreFort.COMPTE)
+        if (actuelle == debut) return false
+        if (actuelle == null) return true
+        val nouveau = coffre.lire(CoffreFort.COMPTE)?.let(Compte::depuisTexte) ?: return false // coffre muet : ne rien effacer
+        return boite(nouveau) != boite(compte)
     }
 
     private fun ranger(r: Releve) {
@@ -96,7 +125,7 @@ class Trieur(
         reglages.noterPassage(r.uidValidite, r.dernierUid, maintenant())
     }
 
-    private suspend fun trier(etape: (Etape) -> Unit): PanneIa? {
+    private suspend fun trier(automatique: Boolean, boiteChangee: () -> Boolean, etape: (Etape) -> Unit): PanneIa? {
         val listes = stock.listes()
         val restants = stock.mails().filter { it.groupe == Groupe.PAS_TRIE }.filterNot { mail ->
             val decision = sansIa(mail, listes)
@@ -112,7 +141,11 @@ class Trieur(
             etape(Etape.Tri(i + 1, restants.size))
             currentCoroutineContext().ensureActive()
             // L'accord peut être retiré, ou le mail rangé par une liste, pendant le tri.
-            if (!reglages.accord) return panne
+            if (!reglages.accord || boiteChangee()) return panne
+            if (automatique && maintenant() - mail.refuseLe in 0 until UN_JOUR) {
+                panne = PanneIa.DEMANDE_REFUSEE
+                return@forEachIndexed
+            }
             if (stock.listes().garder(mail.adresse) != null) return@forEachIndexed
             if (!reglages.compterUnAppel(Instant.ofEpochMilli(maintenant()).atZone(ZoneId.systemDefault()).toLocalDate())) {
                 return PanneIa.LIMITE_DU_JOUR
@@ -126,6 +159,7 @@ class Trieur(
                     panne = reponse.panne
                     // Un seul mail refusé ne doit pas bloquer les suivants ; une vraie panne arrête tout.
                     if (reponse.panne != PanneIa.DEMANDE_REFUSEE) return panne
+                    stock.modifier(mail.uid) { it.copy(refuseLe = maintenant()) }
                 }
             }
         }
@@ -140,6 +174,10 @@ class Trieur(
     companion object {
         /** Un seul passage à la fois, dans toute l'app. */
         private val UN_SEUL = Mutex()
+        private val TERMINES = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+        /** Prévient l'écran ouvert qu'un passage, peut-être automatique, vient de finir. */
+        val termines: SharedFlow<Unit> = TERMINES
+        private const val UN_JOUR = 24 * 3_600_000L
         private const val GARDES_AU_PLUS = 500
         private const val EXTRAIT = 300
 

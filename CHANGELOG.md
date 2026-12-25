@@ -1,5 +1,19 @@
 # Journal des changements · Changelog
 
+## 0.1 — 2026-12-25 · étape 5
+
+### Français
+- L'app trie toute seule, même fermée : toutes les 15 minutes, toutes les heures ou une fois par jour. Android peut décaler ces passages, surtout la nuit.
+- Avec ta clé API et ton accord, les mails d'inconnus partent donc vers Claude (Anthropic) sans que tu ouvres l'app, toujours dans la limite du jour.
+- Une notification par jour au plus, si tu la veux : combien de mails sont à trier, sans aucun nom. L'heure et les jours se choisissent dans les réglages. Rien les jours calmes.
+- Si le tri est arrêté (clé refusée, crédit épuisé…), la notification du jour le dit.
+
+### English
+- The app now sorts by itself, even when closed: every 15 minutes, every hour or once a day. Android may delay these checks, especially at night.
+- With your API key and your consent, emails from unknown senders therefore go to Claude (Anthropic) without you opening the app, still within the daily limit.
+- At most one notification a day, if you want it: how many emails need sorting, with no names. Choose the time and the days in the settings. Nothing on quiet days.
+- If sorting has stopped (key refused, no credit left…), the daily notification says so.
+
 ## 0.1 — 2026-12-25 · étape 4
 
 ### Français

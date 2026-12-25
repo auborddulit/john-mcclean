@@ -60,7 +60,7 @@ class MailsViewModel(
     /** Rempli pendant un passage. */
     var etape: Etape? by mutableStateOf(null)
         private set
-    var bilan by mutableStateOf(Bilan())
+    var bilan by mutableStateOf(reglages.bilan)
         private set
     var annulation: Annulation? by mutableStateOf(null)
         private set
@@ -68,8 +68,15 @@ class MailsViewModel(
     private var passage: Job? = null
     private val verrou = Any()
 
+    /** Prévient qu'un passage a réussi après une panne : les passages automatiques peuvent reprendre leur rythme. */
+    var surReprise: () -> Unit = {}
+
     init {
         viewModelScope.launch(fond) { recharger() }
+        // Un passage automatique a pu finir pendant que l'écran est ouvert.
+        viewModelScope.launch(fond) {
+            Trieur.termines.collect { if (etape == null) { recharger(); bilan = reglages.bilan } }
+        }
     }
 
     /** L'app passe au premier plan. Tourner le téléphone ne relance pas un passage tout récent. */
@@ -99,11 +106,13 @@ class MailsViewModel(
     }
 
     private suspend fun passer() {
+        val enPanne = reglages.enPanneDepuis != 0L
         val nouveau = withContext(fond) {
             trieur.passer { etape = it; recharger() }.also { recharger() }
         }
         bilan = nouveau
         etape = null
+        if (enPanne && !nouveau.enPanne) surReprise()
     }
 
     fun donnerAvis(mail: MailTrie, avis: Avis) = changer(R.string.bandeau_avis, setOf(mail.uid)) {

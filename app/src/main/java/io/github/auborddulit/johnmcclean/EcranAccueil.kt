@@ -68,11 +68,11 @@ import kotlinx.coroutines.launch
 
 /**
  * L'accueil : sans boîte, il propose d'en ajouter une ; sinon, les mails à trier.
- * Maquettes : 04 et 07-etape-4-a-*.png.
+ * Maquettes : 04, 07-etape-4-a-*.png et 08-etape-5-*.png.
  */
 @Composable
 fun EcranAccueil(
-    modele: MailsViewModel, connecte: Boolean, iaActive: Boolean,
+    modele: MailsViewModel, connecte: Boolean, iaActive: Boolean, passages: PassagesViewModel, onPrevenir: (Boolean) -> Unit,
     onReglages: () -> Unit, onCompte: () -> Unit, onGroupe: (Groupe) -> Unit,
 ) {
     val mails = modele.mails
@@ -118,7 +118,7 @@ fun EcranAccueil(
                         color = Kit.couleurs.texteSecondaire, modifier = Modifier.padding(top = 12.dp),
                     )
                 }
-                else -> Liste(modele, mails, iaActive, defilement, onCompte, onGroupe) { options = it }
+                else -> Liste(modele, mails, iaActive, passages, onPrevenir, defilement, onCompte, onGroupe) { options = it }
             }
         }
     }
@@ -127,7 +127,8 @@ fun EcranAccueil(
 
 @Composable
 private fun Liste(
-    modele: MailsViewModel, mails: List<MailTrie>?, iaActive: Boolean, defilement: LazyListState,
+    modele: MailsViewModel, mails: List<MailTrie>?, iaActive: Boolean, passages: PassagesViewModel, onPrevenir: (Boolean) -> Unit,
+    defilement: LazyListState,
     onCompte: () -> Unit, onGroupe: (Groupe) -> Unit, onOptions: (MailTrie) -> Unit,
 ) {
     val groupes = remember(mails) { mails.orEmpty().groupBy { it.groupe } }
@@ -170,6 +171,7 @@ private fun Liste(
             }
         }
         if (mails == null) return@LazyColumn
+        if (passages.prevenir == null) item { QuestionNotification(passages, onPrevenir) }
         modele.etape?.let { etape ->
             item {
                 Aide(
