@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fenêtre avant l'arrivée des écrans : fond du kit, sans barre de titre. -->
+    <style name="Theme.JohnMcClean" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/kit_fond</item>
+    </style>
+</resources>
