@@ -39,7 +39,16 @@
   « Actualiser » deviendra « Analyser » à l'étape 4.
 - Écran Compte complété à la demande de l'utilisateur (`maquettes/06-compte-complet.png`,
   version B) : identifiant, sécurité (SSL/TLS ou STARTTLS) et port, dans « Réglages avancés ».
-  Pas de choix « sans chiffrement » (règle 7).
+  Pas de choix « sans chiffrement » (règle 7). Version 0.1.9, testée sur le téléphone.
+- Étape 4 : écrans validés (`maquettes/07-etape-4-*.png`).
+  - Premier tri : les 20 derniers mails, puis seulement les nouveaux, à chaque ouverture et
+    avec « Analyser ». Un mail déjà trié ne repart jamais vers l'IA.
+  - IA en panne, crédit épuisé ou pas de clé : le mail reste « Pas encore trié », et l'accueil
+    dit quoi faire. « À vérifier » est réservé aux mails vraiment douteux (et à une réponse
+    de l'IA inutilisable).
+  - Les mails normaux sont repliés en bas, dans « Gardés » ; « Écarter » y corrige une erreur.
+  - L'historique attend l'étape 6 : pas encore de sélecteur sur l'accueil.
+  - L'utilisateur a un forfait Claude Max, qui comprend un crédit pour l'API.
 
 Choix techniques :
 - Android 10 au minimum (minSdk 29), comme l'app d'essai du kit. Les modules du kit
@@ -57,14 +66,21 @@ Choix techniques :
 - Les en-têtes des mails sont lus par l'app (`EnTetes`) et non résumés par le serveur : un seul
   expéditeur mal écrit faisait échouer toute la liste.
 - Les mails sont rangés par ordre d'arrivée sur le serveur, pas selon la date écrite par l'expéditeur.
+- Appel à l'IA en HTTPS direct : la bibliothèque officielle (56 Mo) est trop lourde pour un
+  téléphone. Modèles proposés : Haiku 5.5 (par défaut), Sonnet 5.6 et Opus 5.6.
+- Base Room 2.8.5 (Apache 2.0) pour le tri et les listes. Le contenu des mails y est chiffré ;
+  seuls le numéro et la date du mail, et les listes d'expéditeurs, sont lisibles.
+- Certitude fixée à 0,9 pour l'instant : une offre moins sûre s'affiche « À vérifier ». Le
+  réglage arrivera avec le déplacement, à l'étape 6.
+- Si le dossier Envoyés est introuvable, aucun inconnu ne part vers l'IA tant que
+  l'utilisateur n'a pas montré le bon dossier (encadré ajouté, absent des maquettes).
+- « Effacer la clé » a été ajouté sous la clé API, comme « Oublier ce compte » (absent des maquettes).
+- « Garder », « Écarter » et les listes s'enregistrent dans l'app ; rien ne part vers la boîte.
+- Un champ dans une fenêtre bloque l'outil de test de l'ordinateur : `AjoutSurTelephoneTest`
+  se lance à la main, comme `SurTelephoneTest`.
 - `Champ` (champ à remplir) n'existe pas dans le kit : à y proposer un jour.
 
 ## Questions en attente
-- Étape 4 : IA en panne, le mail va-t-il dans « À vérifier » (règle 4) ou est-il
-  réessayé plus tard (classement) ? Que faire des inconnus sans clé API ?
-- Étape 4 : au premier lancement, trier les anciens mails ou seulement les nouveaux ?
-- Étape 4 : les boutons « Garder » / « Écarter », la pastille « À vérifier » et
-  l'encadré du mode test de la maquette n'existent pas tels quels dans le kit.
 - Étape 5 : à quelle heure envoyer la notification du jour ?
 - Étape 8, demandé par l'utilisateur le 2026-12-25 : envisager que l'app **envoie** elle-même la
   réponse RGPD qui demande des comptes sur ses données. Le brouillon prévu pose déjà la

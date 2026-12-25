@@ -42,7 +42,7 @@ private const val DEPOT = "https://github.com/auborddulit/john-mcclean"
 /** Les bibliothèques embarquées et leur licence. À tenir à jour avec app/build.gradle.kts. */
 private val BIBLIOTHEQUES = listOf(
     "Angus Mail (IMAP), Jakarta Mail, Jakarta Activation" to "EDL 1.0 (BSD)",
-    "AndroidX, Jetpack Compose" to "Apache 2.0",
+    "AndroidX, Jetpack Compose, Room" to "Apache 2.0",
     "Kotlin, kotlinx.coroutines" to "Apache 2.0",
     "Kit graphisme" to "MIT",
     "Outfit" to "SIL OFL 1.1",

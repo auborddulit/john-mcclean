@@ -55,6 +55,8 @@ class CompteViewModel(
     constructor(application: Application) :
         this(application, CoffreFort(application), ConnexionImap()::tester, Dispatchers.IO)
 
+    init { coffre.effacer(CoffreFort.ANCIENNE_LISTE) }
+
     private var enregistre: Compte? by mutableStateOf(coffre.lire(CoffreFort.COMPTE)?.let(Compte::depuisTexte))
 
     /** Prévient que la boîte a été enregistrée ou oubliée : la liste des mails n'est plus la bonne. */
@@ -109,7 +111,6 @@ class CompteViewModel(
             val resultat = withContext(fond) { tester(compte) }
             if (resultat == ResultatConnexion.REUSSIE) {
                 val garde = withContext(fond) {
-                    coffre.effacer(CoffreFort.MAILS) // les mails de l'ancienne boîte
                     coffre.ecrire(CoffreFort.COMPTE, compte.versTexte())
                 }
                 if (garde) {
@@ -130,7 +131,6 @@ class CompteViewModel(
     fun oublier() {
         if (enCours) return
         coffre.effacer(CoffreFort.COMPTE)
-        coffre.effacer(CoffreFort.MAILS)
         enregistre = null
         formulaire = Formulaire()
         probleme = null

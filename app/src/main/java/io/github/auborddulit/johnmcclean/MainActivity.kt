@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.auborddulit.johnmcclean.tri.Groupe
 import io.github.auborddulit.kit.KitTheme
 
 class MainActivity : ComponentActivity() {
@@ -26,11 +27,18 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Ecran { ACCUEIL, REGLAGES, COMPTE, A_PROPOS }
+private enum class Ecran {
+    ACCUEIL, GARDES, ECARTES, REGLAGES, COMPTE, CLE, CONSIGNES, TOUJOURS_GARDER, TOUJOURS_ECARTER, A_PROPOS,
+}
 
 @Composable
-private fun AppJohnMcClean(preferences: Preferences, modele: CompteViewModel = viewModel(), mails: MailsViewModel = viewModel()) {
-    SideEffect { modele.surChangement = mails::boiteChangee }
+private fun AppJohnMcClean(
+    preferences: Preferences, modele: CompteViewModel = viewModel(), mails: MailsViewModel = viewModel(), ia: IaViewModel = viewModel(),
+) {
+    SideEffect {
+        modele.surChangement = mails::boiteChangee
+        ia.surActivation = mails::analyser
+    }
     LifecycleEventEffect(Lifecycle.Event.ON_START) { mails.ouverture() }
 
     var theme by remember { mutableStateOf(preferences.theme) }
@@ -46,11 +54,20 @@ private fun AppJohnMcClean(preferences: Preferences, modele: CompteViewModel = v
         BackHandler(enabled = pile.size > 1) { retour() }
         when (pile.last()) {
             Ecran.ACCUEIL -> EcranAccueil(
-                modele = mails, connecte = modele.adresse != null, onReglages = { aller(Ecran.REGLAGES) }, onCompte = ::compte,
+                modele = mails, connecte = modele.adresse != null, iaActive = ia.active,
+                onReglages = { aller(Ecran.REGLAGES) }, onCompte = ::compte,
+                onGroupe = { aller(if (it == Groupe.GARDE) Ecran.GARDES else Ecran.ECARTES) },
             )
+            Ecran.GARDES -> EcranMails(mails, Groupe.GARDE, ::retour)
+            Ecran.ECARTES -> EcranMails(mails, Groupe.ECARTE, ::retour)
             Ecran.REGLAGES -> EcranReglages(
                 adresse = modele.adresse,
                 onCompte = ::compte,
+                ia = ia,
+                listes = mails.listes,
+                onCle = { ia.ouvrirCle(); aller(Ecran.CLE) },
+                onConsignes = { aller(Ecran.CONSIGNES) },
+                onListe = { garder -> aller(if (garder) Ecran.TOUJOURS_GARDER else Ecran.TOUJOURS_ECARTER) },
                 onAPropos = { aller(Ecran.A_PROPOS) },
                 theme = theme,
                 onTheme = { theme = it; preferences.theme = it },
@@ -59,6 +76,10 @@ private fun AppJohnMcClean(preferences: Preferences, modele: CompteViewModel = v
                 onRetour = ::retour,
             )
             Ecran.COMPTE -> EcranCompte(modele, onRetour = ::retour)
+            Ecran.CLE -> EcranCle(ia, ::retour)
+            Ecran.CONSIGNES -> EcranConsignes(ia, ::retour)
+            Ecran.TOUJOURS_GARDER -> EcranListe(mails, garder = true, ::retour)
+            Ecran.TOUJOURS_ECARTER -> EcranListe(mails, garder = false, ::retour)
             Ecran.A_PROPOS -> EcranAPropos(onRetour = ::retour)
         }
     }

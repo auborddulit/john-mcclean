@@ -3,6 +3,8 @@ package io.github.auborddulit.johnmcclean
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -80,7 +82,28 @@ class PremierLancementTest {
     fun `A propos dit ce qui sort du telephone`() {
         regle.onNodeWithContentDescription("Réglages").performClick()
         regle.onNodeWithText("À propos").performScrollTo().performClick()
-        regle.onNodeWithText("Elle se connecte seulement à ta boîte mail", substring = true).assertExists()
+        regle.onNodeWithText("Elle se connecte à ta boîte mail", substring = true).assertExists()
+        regle.onNodeWithText("elle envoie aussi à Claude (société Anthropic)", substring = true).assertExists()
+    }
+
+    @Test
+    fun `la cle demande l'accord avant de s'enregistrer`() {
+        regle.onNodeWithContentDescription("Réglages").performClick()
+        regle.onNodeWithText("Clé API Claude").performClick()
+        regle.onNodeWithText("Pour chaque mail d'un inconnu", substring = true).assertIsDisplayed()
+        regle.onNodeWithContentDescription("Clé API").performTextInput("cle-inventee")
+        regle.onNodeWithText("Enregistrer et tester").assertIsNotEnabled()
+        regle.onNodeWithText("J'accepte cet envoi").performClick()
+        regle.onNodeWithText("Enregistrer et tester").assertIsEnabled()
+    }
+
+    @Test
+    fun `le modele se choisit dans le panneau du bas`() {
+        regle.onNodeWithContentDescription("Réglages").performClick()
+        regle.onNodeWithText("Haiku 5.5").performClick()
+        regle.onNodeWithText("Sonnet 5.6").performClick()
+        regle.onNodeWithText("Haiku 5.5").assertDoesNotExist()
+        regle.onNodeWithText("Sonnet 5.6").assertIsDisplayed()
     }
 
     @Test

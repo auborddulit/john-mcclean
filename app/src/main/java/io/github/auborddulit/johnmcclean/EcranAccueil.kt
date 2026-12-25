@@ -1,5 +1,6 @@
 package io.github.auborddulit.johnmcclean
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -12,60 +13,88 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.auborddulit.johnmcclean.mail.ListeMails
-import io.github.auborddulit.johnmcclean.mail.Mail
+import io.github.auborddulit.johnmcclean.tri.Etape
+import io.github.auborddulit.johnmcclean.tri.Groupe
+import io.github.auborddulit.johnmcclean.tri.MailTrie
+import io.github.auborddulit.kit.Aide
 import io.github.auborddulit.kit.BoutonFlottant
 import io.github.auborddulit.kit.BoutonPrincipal
 import io.github.auborddulit.kit.Carte
 import io.github.auborddulit.kit.EnTeteAccueil
 import io.github.auborddulit.kit.Kit
+import io.github.auborddulit.kit.KitIcones
+import io.github.auborddulit.kit.LigneReglage
+import io.github.auborddulit.kit.Separateur
 import io.github.auborddulit.kit.TitreSection
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.launch
 
-/** L'accueil : sans boîte, il propose d'en ajouter une ; sinon, les derniers mails. Maquettes : 04 et 05-etape-3-*.png. */
+/**
+ * L'accueil : sans boîte, il propose d'en ajouter une ; sinon, les mails à trier.
+ * Maquettes : 04 et 07-etape-4-a-*.png.
+ */
 @Composable
-fun EcranAccueil(modele: MailsViewModel, connecte: Boolean, onReglages: () -> Unit, onCompte: () -> Unit) {
-    val liste = modele.liste
+fun EcranAccueil(
+    modele: MailsViewModel, connecte: Boolean, iaActive: Boolean,
+    onReglages: () -> Unit, onCompte: () -> Unit, onGroupe: (Groupe) -> Unit,
+) {
+    val mails = modele.mails
+    val bilan = modele.bilan
     val defilement = rememberLazyListState()
     val tache = rememberCoroutineScope()
+    var options by remember { mutableStateOf<MailTrie?>(null) }
     // Une panne s'affiche en haut de la liste : on y remonte, sinon elle passerait inaperçue.
-    LaunchedEffect(modele.probleme) { if (modele.probleme != null) defilement.scrollToItem(0) }
+    LaunchedEffect(bilan) {
+        if (bilan.connexion != null || bilan.ia != null || bilan.dossiersPossibles.isNotEmpty()) defilement.scrollToItem(0)
+    }
     Scaffold(
+        snackbarHost = { BandeauAnnuler(modele) },
         floatingActionButton = {
-            if (connecte && liste != null) {
-                val actualiser = stringResource(R.string.liste_actualiser)
+            if (connecte && mails != null) {
+                val analyser = stringResource(R.string.analyser)
                 BoutonFlottant(
-                    actualiser,
-                    onClick = { modele.actualiser(); tache.launch { defilement.animateScrollToItem(0) } },
+                    analyser,
+                    onClick = { modele.analyser(); tache.launch { defilement.animateScrollToItem(0) } },
                     // Le bouton du kit n'a pas de nom pour le lecteur d'écran.
-                    modifier = Modifier.semantics { contentDescription = actualiser },
-                    icone = ImageVector.vectorResource(R.drawable.ic_actualiser),
+                    modifier = Modifier.semantics { contentDescription = analyser },
+                    icone = KitIcones.Chercher,
                 )
             }
         },
@@ -82,34 +111,43 @@ fun EcranAccueil(modele: MailsViewModel, connecte: Boolean, onReglages: () -> Un
                     TitreEtTexte(stringResource(R.string.accueil_vide_titre), stringResource(R.string.accueil_vide_texte))
                     BoutonPrincipal(stringResource(R.string.accueil_ajouter), onCompte, Modifier.padding(top = 16.dp))
                 }
-                liste == null && modele.probleme == null -> AuCentre {
+                mails == null && bilan.connexion == null -> AuCentre {
                     CircularProgressIndicator(Modifier.size(40.dp), color = Kit.couleurs.accent, trackColor = Kit.couleurs.separateur)
                     Text(
                         stringResource(R.string.liste_en_cours), style = MaterialTheme.typography.bodyMedium,
                         color = Kit.couleurs.texteSecondaire, modifier = Modifier.padding(top = 12.dp),
                     )
                 }
-                else -> Liste(modele, liste, defilement, onCompte)
+                else -> Liste(modele, mails, iaActive, defilement, onCompte, onGroupe) { options = it }
             }
         }
     }
+    options?.let { mail -> OptionsDuMail(modele, mail) { options = null } }
 }
 
 @Composable
-private fun Liste(modele: MailsViewModel, liste: ListeMails?, defilement: LazyListState, onCompte: () -> Unit) {
-    // La marge du bas laisse passer le dernier mail au-dessus du bouton flottant.
+private fun Liste(
+    modele: MailsViewModel, mails: List<MailTrie>?, iaActive: Boolean, defilement: LazyListState,
+    onCompte: () -> Unit, onGroupe: (Groupe) -> Unit, onOptions: (MailTrie) -> Unit,
+) {
+    val groupes = remember(mails) { mails.orEmpty().groupBy { it.groupe } }
+    val aTrier = groupes[Groupe.A_TRIER].orEmpty()
+    val pasTries = groupes[Groupe.PAS_TRIE].orEmpty()
+    val bilan = modele.bilan
+    // La marge du bas laisse passer la dernière ligne au-dessus du bouton flottant.
     LazyColumn(
         Modifier.fillMaxSize(), defilement,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        modele.probleme?.let { probleme ->
+        item { ModeTest() }
+        bilan.connexion?.let { raison ->
             item {
-                Encadre(probleme, stringResource(R.string.liste_intact), Modifier.padding(top = 12.dp)) {
+                Encadre(raison.enProbleme(), stringResource(R.string.liste_intact)) {
                     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        TextButton(onClick = modele::actualiser, enabled = !modele.enCours, contentPadding = PaddingValues()) {
+                        TextButton(onClick = modele::analyser, enabled = modele.etape == null, contentPadding = PaddingValues()) {
                             Text(
-                                stringResource(if (modele.enCours) R.string.liste_en_cours else R.string.liste_reessayer),
+                                stringResource(if (modele.etape != null) R.string.liste_en_cours else R.string.liste_reessayer),
                                 color = Kit.couleurs.accent,
                             )
                         }
@@ -120,51 +158,112 @@ private fun Liste(modele: MailsViewModel, liste: ListeMails?, defilement: LazyLi
                 }
             }
         }
-        if (liste != null) {
-            item { TitreSection(titre(modele, liste)) }
-            if (liste.mails.isEmpty()) {
-                item {
-                    Column(Modifier.fillMaxWidth().padding(top = 64.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
-                        TitreEtTexte(stringResource(R.string.liste_vide_titre), stringResource(R.string.liste_vide_texte))
-                    }
-                }
+        if (bilan.dossiersPossibles.isNotEmpty()) item { DossierEnvoyes(modele, bilan.dossiersPossibles) }
+        if (bilan.ia != null && pasTries.isNotEmpty()) {
+            item {
+                val (titre, conseil) = textes(bilan.ia)
+                Encadre(
+                    stringResource(titre),
+                    pluralStringResource(R.plurals.ia_pas_tries, pasTries.size, pasTries.size) + " " + stringResource(conseil),
+                    stringResource(R.string.ia_reessaiera),
+                )
             }
-            items(liste.mails) { CarteMail(it) }
+        }
+        if (mails == null) return@LazyColumn
+        modele.etape?.let { etape ->
+            item {
+                Aide(
+                    when (etape) {
+                        Etape.Lecture -> stringResource(R.string.liste_en_cours)
+                        is Etape.Tri -> stringResource(R.string.tri_en_cours, etape.fait, etape.total)
+                    },
+                    Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                )
+            }
+        }
+        if (mails.isEmpty()) {
+            item { Vide(R.string.liste_vide_titre, R.string.liste_vide_texte) }
+            return@LazyColumn
+        }
+        if (aTrier.isNotEmpty()) section(R.string.section_a_trier, aTrier, modele, onOptions)
+        if (aTrier.isEmpty() && pasTries.isEmpty()) item { Vide(R.string.rien_a_trier_titre, R.string.rien_a_trier_texte) }
+        if (pasTries.isNotEmpty()) {
+            section(R.string.section_pas_tries, pasTries, modele, onOptions, if (iaActive) null else R.string.pas_tries_sans_cle)
+        }
+        item {
+            Carte(Modifier.padding(top = 4.dp), interieur = PaddingValues(0.dp), espacement = 0.dp) {
+                LigneReglage(
+                    stringResource(R.string.gardes), valeur = groupes[Groupe.GARDE].orEmpty().size.toString(),
+                    onClick = { onGroupe(Groupe.GARDE) },
+                )
+                Separateur()
+                LigneReglage(
+                    stringResource(R.string.ecartes), valeur = groupes[Groupe.ECARTE].orEmpty().size.toString(),
+                    onClick = { onGroupe(Groupe.ECARTE) },
+                )
+            }
+        }
+        item { Aide(analyseLe(modele.dernierPassage), Modifier.padding(start = 10.dp, top = 8.dp)) }
+    }
+}
+
+private fun LazyListScope.section(
+    titre: Int, mails: List<MailTrie>, modele: MailsViewModel, onOptions: (MailTrie) -> Unit, aide: Int? = null,
+) {
+    item {
+        Column {
+            TitreSection(stringResource(titre, mails.size), Modifier.padding(bottom = if (aide == null) 0.dp else 4.dp))
+            if (aide != null) Aide(stringResource(aide), Modifier.padding(horizontal = 10.dp))
+        }
+    }
+    items(mails, key = { it.uid }) { mail -> CarteMail(mail, { modele.donnerAvis(mail, it) }) { onOptions(mail) } }
+}
+
+@Composable
+private fun ModeTest() {
+    val c = Kit.couleurs
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.accentDoux).padding(16.dp),
+        Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
+    ) {
+        Icon(ImageVector.vectorResource(R.drawable.ic_info), null, Modifier.size(22.dp), tint = c.texteAccentDoux)
+        Column(Modifier.semantics(mergeDescendants = true) {}) {
+            Text(stringResource(R.string.mode_test), style = MaterialTheme.typography.titleMedium, color = c.texteAccentDoux)
+            Text(stringResource(R.string.mode_test_texte), style = MaterialTheme.typography.bodyMedium, color = c.texteAccentDoux)
         }
     }
 }
 
+/** Si le serveur ne dit pas où sont les mails envoyés, l'utilisateur montre le dossier. */
 @Composable
-private fun titre(modele: MailsViewModel, liste: ListeMails): String = when {
-    modele.enCours -> stringResource(R.string.liste_en_cours)
-    modele.probleme != null -> stringResource(R.string.liste_ancienne, dateCourte(LocalContext.current, liste.lue))
-    liste.mails.size == 20 -> stringResource(R.string.liste_vingt)
-    else -> stringResource(R.string.liste_derniers)
+private fun DossierEnvoyes(modele: MailsViewModel, dossiers: List<String>) {
+    var ouvert by rememberSaveable { mutableStateOf(false) }
+    Encadre(stringResource(R.string.envoyes_titre), stringResource(R.string.envoyes_texte), null) {
+        TextButton(onClick = { ouvert = true }, contentPadding = PaddingValues()) {
+            Text(stringResource(R.string.envoyes_choisir), color = Kit.couleurs.accent)
+        }
+    }
+    if (ouvert) {
+        Panneau(
+            stringResource(R.string.envoyes_choisir), null,
+            dossiers.map { Choix(it) { modele.choisirEnvoyes(it) } } +
+                Choix(stringResource(R.string.envoyes_aucun), stringResource(R.string.envoyes_aucun_aide)) { modele.choisirEnvoyes("") },
+            null,
+        ) { ouvert = false }
+    }
 }
 
 @Composable
-private fun CarteMail(mail: Mail) {
-    val c = Kit.couleurs
-    // Lu d'un seul bloc par le lecteur d'écran.
-    Carte(Modifier.semantics(mergeDescendants = true) {}, espacement = 4.dp) {
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-            Text(
-                mail.nom.ifEmpty { stringResource(R.string.mail_sans_expediteur) },
-                style = MaterialTheme.typography.titleMedium, color = c.texte,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
-            )
-            Text(dateCourte(LocalContext.current, mail.recu), style = MaterialTheme.typography.bodySmall, color = c.texteSecondaire)
-        }
-        Text(
-            mail.objet.ifEmpty { stringResource(R.string.mail_sans_objet) },
-            style = MaterialTheme.typography.bodyMedium, color = c.texte, maxLines = 2, overflow = TextOverflow.Ellipsis,
-        )
-        if (mail.extrait.isNotEmpty()) {
-            Text(
-                mail.extrait, style = MaterialTheme.typography.bodyMedium, fontSize = 14.sp, color = c.texteSecondaire,
-                maxLines = 2, overflow = TextOverflow.Ellipsis,
-            )
-        }
+private fun analyseLe(quand: Long): String {
+    val date = dateCourte(LocalContext.current, quand)
+    val aujourdhui = Instant.ofEpochMilli(quand).atZone(ZoneId.systemDefault()).toLocalDate() == LocalDate.now()
+    return stringResource(if (aujourdhui) R.string.analyse_a else R.string.analyse_le, date)
+}
+
+@Composable
+private fun Vide(titre: Int, texte: Int) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 40.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
+        TitreEtTexte(stringResource(titre), stringResource(texte))
     }
 }
 
