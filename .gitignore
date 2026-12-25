@@ -1,0 +1,13 @@
+# Secrets et clés
+*.jks
+*.keystore
+*.p12
+.env
+local.properties
+# Données personnelles
+*.k9s
+rapport-de-tri*
+# Fabrication
+.gradle/
+build/
+.idea/
