@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fond de l'icône : le même gris très sombre que Data Vador, Ticketoscope et Trait d'Union. -->
+    <color name="fond_icone">#14181A</color>
+</resources>

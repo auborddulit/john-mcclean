@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icône au trait de l'accueil, teintée par le code avec la couleur du texte. Dessin : branding/arcticons/john_mcclean.svg. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Enveloppe -->
+    <path
+        android:pathData="M7.5 15.5H26.5A3 3 0 0 1 29.5 18.5V32.5A3 3 0 0 1 26.5 35.5H7.5A3 3 0 0 1 4.5 32.5V18.5A3 3 0 0 1 7.5 15.5Z"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.45"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Rabat -->
+    <path
+        android:pathData="M5.5 17.5L17 27L28.5 17.5"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.45"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Trait du sol -->
+    <path
+        android:pathData="M8.5 41.5H27.5"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.45"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Manche -->
+    <path
+        android:pathData="M38.5 5.5V25.5"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.45"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Balai -->
+    <path
+        android:pathData="M34.5 25.5H42.5L44.5 39.5H32.5Z"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.45"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Poils -->
+    <path
+        android:pathData="M36.7 33.5L36.2 39.5M40.3 33.5L40.8 39.5"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.45"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

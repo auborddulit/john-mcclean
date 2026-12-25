@@ -1,0 +1,45 @@
+# Fabrication de John McClean : la fabrication commune du kit graphisme (guide de style, § 13).
+# - Demande de fusion : essais + APK d'essai (artefact « apk-essai »), sans la vraie clé.
+# - Fusion dans main : APK signé, publié en vX.Y.N et sous « latest ».
+# Le nom de ce fichier ne change pas : le numéro de fabrication (N, et le versionCode) continue.
+name: Fabrication
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: fabrication-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    permissions:
+      contents: write # seul le travail « Publication » écrit, sans voir la clé
+    uses: auborddulit/kit-graphisme-app/.github/workflows/fabriquer-apk.yml@main
+    with:
+      nom: John McClean
+      fichier: JohnMcClean.apk
+      java: "21"
+      # La vraie version est compilée aussi, pour qu'une erreur se voie avant la fusion.
+      essais: lintDebug testDebugUnitTest assembleRelease
+      # Sans clé, la vraie version n'est pas signée : l'APK d'essai est celui de debug.
+      tache-essai: assembleDebug
+      sortie-essai: app/build/outputs/apk/debug/app-debug.apk
+      signature: |
+        KEYSTORE_FILE=fichier
+        KEYSTORE_PASSWORD=mot-de-passe
+        KEY_ALIAS=alias
+        KEY_PASSWORD=mot-de-passe-cle
+    # Sans KEY_ALIAS, la fabrication prend la première clé du fichier ;
+    # sans KEY_PASSWORD, le mot de passe du fichier.
+    secrets:
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}

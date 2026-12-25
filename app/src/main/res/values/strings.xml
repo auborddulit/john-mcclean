@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Anglais, langue par défaut. Le français est dans values-fr. -->
+<resources>
+    <string name="nom_app" translatable="false">John McClean</string>
+    <!-- Le nom en deux parties : la première fine, la seconde en gras. L'espace compte. -->
+    <string name="nom_debut" translatable="false">"John "</string>
+    <string name="nom_fin" translatable="false">McClean</string>
+
+    <string name="accueil_vide_titre">Nothing to sort yet</string>
+    <string name="accueil_vide_texte">Setting up your mailbox comes in the next step.</string>
+    <!-- %1$s : numéro de version. -->
+    <string name="pied_de_version" translatable="false">John McClean %1$s · GPL-3.0</string>
+</resources>

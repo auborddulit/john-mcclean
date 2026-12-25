@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accueil_vide_titre">Rien à trier pour l\'instant</string>
+    <string name="accueil_vide_texte">Le réglage de ta boîte mail arrive à la prochaine étape.</string>
+</resources>
