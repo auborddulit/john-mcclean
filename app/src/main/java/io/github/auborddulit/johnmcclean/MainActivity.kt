@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.auborddulit.kit.KitTheme
 
 class MainActivity : ComponentActivity() {
@@ -22,28 +23,37 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Ecran { ACCUEIL, REGLAGES }
+private enum class Ecran { ACCUEIL, REGLAGES, COMPTE, A_PROPOS }
 
 @Composable
-private fun AppJohnMcClean(preferences: Preferences) {
+private fun AppJohnMcClean(preferences: Preferences, modele: CompteViewModel = viewModel()) {
     var theme by remember { mutableStateOf(preferences.theme) }
     var accent by remember { mutableStateOf(preferences.accent) }
-    var ecran by rememberSaveable { mutableStateOf(Ecran.ACCUEIL) }
+    // Les écrans ouverts, du premier au dernier : le retour enlève le dernier.
+    var pile by rememberSaveable { mutableStateOf(listOf(Ecran.ACCUEIL)) }
+    fun aller(ecran: Ecran) { pile = pile + ecran }
+    fun retour() { if (pile.size > 1) pile = pile.dropLast(1) }
+    fun compte() { modele.ouvrir(); aller(Ecran.COMPTE) }
 
     KitTheme(mode = theme, accent = accent) {
-        when (ecran) {
-            Ecran.ACCUEIL -> EcranAccueil(onReglages = { ecran = Ecran.REGLAGES })
-            Ecran.REGLAGES -> {
-                // Le retour du téléphone fait la même chose que la flèche.
-                BackHandler { ecran = Ecran.ACCUEIL }
-                EcranReglages(
-                    theme = theme,
-                    onTheme = { theme = it; preferences.theme = it },
-                    accent = accent,
-                    onAccent = { accent = it; preferences.accent = it },
-                    onRetour = { ecran = Ecran.ACCUEIL },
-                )
-            }
+        // Le retour du téléphone fait la même chose que la flèche.
+        BackHandler(enabled = pile.size > 1) { retour() }
+        when (pile.last()) {
+            Ecran.ACCUEIL -> EcranAccueil(
+                connecte = modele.adresse != null, onReglages = { aller(Ecran.REGLAGES) }, onAjouter = ::compte,
+            )
+            Ecran.REGLAGES -> EcranReglages(
+                adresse = modele.adresse,
+                onCompte = ::compte,
+                onAPropos = { aller(Ecran.A_PROPOS) },
+                theme = theme,
+                onTheme = { theme = it; preferences.theme = it },
+                accent = accent,
+                onAccent = { accent = it; preferences.accent = it },
+                onRetour = ::retour,
+            )
+            Ecran.COMPTE -> EcranCompte(modele, onRetour = ::retour)
+            Ecran.A_PROPOS -> EcranAPropos(onRetour = ::retour)
         }
     }
 }

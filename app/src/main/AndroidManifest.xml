@@ -1,20 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Aucune permission pour l'instant : l'app n'a pas encore accès à Internet. -->
+    <!-- Seule permission : se connecter à la boîte mail réglée par l'utilisateur. -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- allowBackup="false" : rien ne part dans les sauvegardes du téléphone (règle 6). -->
     <application
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/sauvegardes"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/nom_app"
         android:localeConfig="@xml/langues"
         android:supportsRtl="true"
+        android:usesCleartextTraffic="false"
         android:theme="@style/Theme.JohnMcClean">
 
         <activity
             android:name=".MainActivity"
-            android:exported="true">
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
