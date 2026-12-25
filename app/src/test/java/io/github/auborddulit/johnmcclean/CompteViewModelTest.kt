@@ -37,7 +37,7 @@ class CompteViewModelTest {
         m.modifier(m.formulaire.copy(adresse = "contact@exemple.fr"))
         assertEquals("imap.exemple.fr", m.formulaire.serveur)
         m.modifier(m.formulaire.copy(serveur = "mail.hebergeur.fr"))
-        m.modifier(m.formulaire.copy(adresse = "contact@autre.fr"))
+        m.modifier(m.formulaire.copy(adresse = "contact@exemple.com"))
         assertEquals("mail.hebergeur.fr", m.formulaire.serveur)
     }
 

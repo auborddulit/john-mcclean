@@ -41,8 +41,10 @@ Choix techniques :
 - Rien ne part dans les sauvegardes du téléphone (`allowBackup="false"`).
 - IMAP : Angus Mail 2.0.5, module `imap` seul (licence EDL/BSD, compatible GPL). Le module
   d'envoi (SMTP) est absent, et la fabrication s'arrête s'il revient.
-- Angus Mail demande la vérification du nom du serveur d'une façon qu'Android ignore :
-  l'app la refait elle-même (`ConnexionImap`). À garder à chaque mise à jour.
+- D'après son code, Angus Mail demande la vérification du nom du serveur d'une façon
+  qu'Android ignorerait : l'app la fait elle-même (`ConnexionImap`). À garder à chaque mise à jour.
+- `SurTelephoneTest` : 4 essais à lancer à la main sur un téléphone virtuel (coffre et nom du
+  serveur). Réussis sur Android 11 le 2026-12-25 ; GitHub ne les lance pas.
 - L'ancien mot de passe n'est jamais envoyé à un autre serveur : il faut le retaper.
 - L'app vise Android 16 (targetSdk 36) : Android 17 bloquerait un serveur du réseau local.
 - `Champ` (champ à remplir) n'existe pas dans le kit : à y proposer un jour.
