@@ -28,6 +28,9 @@ class CoffreFort(contexte: Context, private val cle: () -> SecretKey = ::cleDuTe
 
     fun lire(nom: String): String? = fichier.getString(nom, null)?.let { Chiffre.ouvrir(cle, nom, it) }
 
+    /** Le secret tel qu'il est écrit, encore chiffré : de quoi voir s'il a changé. */
+    fun empreinte(nom: String): String? = fichier.getString(nom, null)
+
     fun effacer(nom: String): Boolean = fichier.edit().remove(nom).commit()
 
     companion object {

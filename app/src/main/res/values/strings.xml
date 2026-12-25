@@ -61,7 +61,7 @@
     <string name="pb_autre">Connection failed</string>
     <string name="pb_autre_texte">The server gave an unexpected answer. Try again in a few minutes.</string>
     <string name="a_propos_signature">Yippee-ki-yay, marketer!</string>
-    <string name="a_propos_envoi">It connects to your mailbox, on the server you set. If you add a Claude API key and agree, it also sends the sender, the subject and the start of the text of emails from unknown people to Claude (by Anthropic), to sort them. All of it over an encrypted connection. Nothing is sent anywhere else.</string>
+    <string name="a_propos_envoi">It connects to your mailbox, on the server you set. If you add a Claude API key and agree, it also sends the sender, the subject and the start of the text of emails from unknown people to Claude (by Anthropic), to sort them. Sorting also runs while the app is closed. All of it goes over an encrypted connection. Nothing is sent anywhere else.</string>
     <string name="a_propos_version">%1$s · What’s new</string>
 
     <string name="liste_en_cours">Reading your mail…</string>
@@ -118,7 +118,7 @@
     <string name="envoyes_aucun">I don’t have one</string>
     <string name="envoyes_aucun_aide">The AI will sort every unknown sender</string>
     <string name="ia_reessaiera">The app will try again at the next analysis.</string>
-    <string name="ia_cle_refusee">Key refused</string>
+    <string name="ia_cle_refusee">API key refused</string>
     <string name="ia_cle_refusee_texte">Claude does not accept your API key. Check it in the settings, or create a new one on the Claude website.</string>
     <string name="ia_credit">Out of credit</string>
     <string name="ia_credit_texte">Top up your credit on the Claude website.</string>
@@ -148,7 +148,7 @@
     <string name="limite_aide">How many emails the AI may sort each day, to cap what you spend.</string>
     <string name="ia_note">The sender, subject and first lines of emails from unknown people go to the Claude API.</string>
     <string name="cle_ce_qui_sort">What leaves your phone</string>
-    <string name="cle_envoi">For each email from an unknown sender, the app sends to Claude (by Anthropic):</string>
+    <string name="cle_envoi">For each email from an unknown sender, even while the app is closed, it sends to Claude (by Anthropic):</string>
     <string name="cle_envoi_liste">• the sender\n• the subject\n• the start of the text (1,500 characters)</string>
     <string name="cle_jamais">Never attachments, nor emails from people you have written to.</string>
     <string name="cle_sans">Without a key, the app sorts with your lists only.</string>
@@ -191,5 +191,40 @@
     <plurals name="ia_pas_tries">
         <item quantity="one">The AI could not sort %1$d email. It has not moved.</item>
         <item quantity="other">The AI could not sort %1$d emails. They have not moved.</item>
+    </plurals>
+    <string name="frequence">Frequency</string>
+    <string name="frequence_quart">15 min</string>
+    <string name="frequence_heure">1 h</string>
+    <string name="frequence_jour">1 day</string>
+    <string name="frequence_aide">Android may delay the checks, especially at night.</string>
+    <string name="notif_question">One notification a day?</string>
+    <string name="notif_question_texte">Around %1$s on weekdays, the app tells you how many emails need sorting. Nothing on quiet days.</string>
+    <string name="notif_oui">Yes</string>
+    <string name="notif_non">No thanks</string>
+    <string name="notif_jour">Daily notification</string>
+    <string name="notif_jour_aide">How many emails need sorting. Nothing on quiet days.</string>
+    <string name="notif_me_prevenir">Notify me</string>
+    <string name="notif_heure">Time</string>
+    <string name="notif_heure_titre">Notification time</string>
+    <string name="notif_jours">Days</string>
+    <string name="notif_jours_aide">Emails from a day without a notification are announced the next time.</string>
+    <string name="notif_aucun_jour">Choose at least one day, or you won\'t be notified.</string>
+    <string name="notif_jamais">Never</string>
+    <string name="notif_bloquee">Blocked</string>
+    <string name="notif_bloquee_texte">Android is blocking this app\'s notifications.</string>
+    <string name="notif_reglages_android">Open Android settings</string>
+    <string name="notif_a_verifier">%1$d to check</string>
+    <string name="notif_arret">Sorting has stopped</string>
+    <string name="notif_arret_texte">%1$s. Tap to see what to do.</string>
+    <string name="notif_arret_et_mails">%1$s · %2$s</string>
+    <string name="notif_envoyes">Sent mail folder not found</string>
+    <string name="ok">OK</string>
+    <plurals name="notif_nouveaux">
+        <item quantity="one">%1$d new email to sort</item>
+        <item quantity="other">%1$d new emails to sort</item>
+    </plurals>
+    <plurals name="notif_demarchages">
+        <item quantity="one">%1$d sales pitch</item>
+        <item quantity="other">%1$d sales pitches</item>
     </plurals>
 </resources>

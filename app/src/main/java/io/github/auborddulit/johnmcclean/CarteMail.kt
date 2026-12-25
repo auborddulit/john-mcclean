@@ -106,12 +106,12 @@ private fun PastilleContour(texte: String) {
 }
 
 @Composable
-private fun BoutonContour(texte: String, nom: String, modifier: Modifier, onClick: () -> Unit) {
+fun BoutonContour(texte: String, nom: String?, modifier: Modifier, onClick: () -> Unit) {
     val c = Kit.couleurs
     OutlinedButton(
         onClick = onClick,
         // Dix boutons « Garder » de suite ne diraient rien au lecteur d'écran : il ajoute l'expéditeur.
-        modifier = modifier.heightIn(min = 48.dp).semantics { contentDescription = "$texte, $nom" },
+        modifier = modifier.heightIn(min = 48.dp).semantics { if (nom != null) contentDescription = "$texte, $nom" },
         shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, c.texteAttenue),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = c.accent), contentPadding = PaddingValues(horizontal = 8.dp),
     ) { Text(texte, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) }

@@ -2,7 +2,9 @@ package io.github.auborddulit.johnmcclean.tri
 
 import android.content.Context
 import androidx.core.content.edit
+import io.github.auborddulit.johnmcclean.mail.ResultatConnexion
 import java.time.LocalDate
+import org.json.JSONArray
 
 /** Les modèles proposés, du moins cher au plus cher. */
 enum class Modele(val id: String, val nom: String) {
@@ -50,10 +52,28 @@ class ReglagesTri(contexte: Context) {
         putLong("dernier-passage", quand)
     }
 
+    /** Ce que le dernier passage a laissé à dire, pour l'accueil et la notification du jour. */
+    val bilan: Bilan
+        get() = Bilan(
+            connexion = ResultatConnexion.entries.firstOrNull { it.name == fichier.getString("bilan-connexion", null) },
+            ia = PanneIa.entries.firstOrNull { it.name == fichier.getString("bilan-ia", null) },
+            dossiersPossibles = JSONArray(fichier.getString("bilan-dossiers", null) ?: "[]").let { d -> (0 until d.length()).map(d::getString) },
+        )
+
+    /** Depuis quand les passages échouent, ou 0. */
+    val enPanneDepuis: Long get() = fichier.getLong("en-panne-depuis", 0)
+
+    fun noterBilan(bilan: Bilan, quand: Long) = fichier.edit {
+        putString("bilan-connexion", bilan.connexion?.name)
+        putString("bilan-ia", bilan.ia?.name)
+        putString("bilan-dossiers", JSONArray(bilan.dossiersPossibles).toString())
+        if (!bilan.enPanne) remove("en-panne-depuis") else if (enPanneDepuis == 0L) putLong("en-panne-depuis", quand)
+    }
+
     /** La boîte a changé : plus rien de l'ancienne ne vaut. */
     fun changerDeBoite(boite: Int) = fichier.edit {
         putInt("boite", boite)
-        listOf("uid-validite", "dernier-uid", "dernier-passage", "envoyes").forEach(::remove)
+        listOf("uid-validite", "dernier-uid", "dernier-passage", "envoyes", "bilan-connexion", "bilan-ia", "bilan-dossiers", "en-panne-depuis").forEach(::remove)
     }
 
     /** Compte un appel de plus à l'IA, ou répond faux si la limite du jour est atteinte. */

@@ -1,8 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Seule permission : se connecter à la boîte mail réglée par l'utilisateur. -->
+    <!-- Se connecter à la boîte mail réglée par l'utilisateur, et à l'API Claude s'il l'accepte. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- La notification du jour. Android demande l'accord de l'utilisateur. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Reprendre les passages et la notification après un redémarrage. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Amenée par WorkManager pour un service permanent, que l'app n'a pas. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
 
     <!-- allowBackup="false" : rien ne part dans les sauvegardes du téléphone (règle 6). -->
     <application
@@ -24,5 +31,16 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <receiver
+            android:name=".passage.RappelRecepteur"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

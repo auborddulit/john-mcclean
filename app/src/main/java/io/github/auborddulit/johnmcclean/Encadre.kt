@@ -50,7 +50,8 @@ fun textes(p: PanneIa): Pair<Int, Int> = when (p) {
     PanneIa.LIMITE_DU_JOUR -> R.string.ia_limite to R.string.ia_limite_texte
 }
 
-private fun textes(p: Probleme): Pair<Int, Int> = when (p) {
+/** Le titre d'un problème de connexion, et quoi faire. */
+fun textes(p: Probleme): Pair<Int, Int> = when (p) {
     Probleme.ADRESSE -> R.string.pb_champ to R.string.pb_adresse
     Probleme.MOT_DE_PASSE -> R.string.pb_champ to R.string.pb_mot_de_passe
     Probleme.MOT_DE_PASSE_A_RETAPER -> R.string.pb_champ to R.string.pb_mot_de_passe_retaper

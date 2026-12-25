@@ -1,7 +1,9 @@
 package io.github.auborddulit.johnmcclean.tri
 
 import android.app.Application
+import androidx.lifecycle.ViewModelStore
 import androidx.room.Room
+import io.github.auborddulit.johnmcclean.MailsViewModel
 import io.github.auborddulit.johnmcclean.mail.CoffreFort
 import io.github.auborddulit.johnmcclean.mail.Compte
 import io.github.auborddulit.johnmcclean.mail.Demande
@@ -10,6 +12,7 @@ import io.github.auborddulit.johnmcclean.mail.Lien
 import io.github.auborddulit.johnmcclean.mail.Mail
 import io.github.auborddulit.johnmcclean.mail.Releve
 import javax.crypto.spec.SecretKeySpec
+import kotlinx.coroutines.Dispatchers
 import org.robolectric.RuntimeEnvironment
 
 /** Une fausse boîte et une fausse IA, pour essayer le tri. Toutes les données sont inventées. */
@@ -32,6 +35,15 @@ class Essais {
         app, stock, coffre, reglages, { _, d -> demandes += d; lecture(d) },
         { _, _, systeme, mail -> envoyes += mail; systemes += systeme; pendantIa(); ia(mail) }, { heure },
     )
+
+    private val ecrans = ViewModelStore()
+
+    /** Le modèle de l'accueil, branché sur cette fausse boîte. */
+    fun modele() = MailsViewModel(app, stock, reglages, trieur, Dispatchers.Unconfined, { heure })
+        .also { ecrans.put("${System.identityHashCode(it)}", it) }
+
+    /** À la fin de chaque essai : un écran resté ouvert écouterait encore les passages de l'essai suivant. */
+    fun fermer() { ecrans.clear(); base.close() }
 
     fun connecter(serveur: String = "imap.exemple.fr") =
         coffre.ecrire(CoffreFort.COMPTE, Compte("contact@exemple.fr", "contact", serveur, 993, "x").versTexte())

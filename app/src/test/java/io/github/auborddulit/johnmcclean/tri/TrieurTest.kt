@@ -21,7 +21,7 @@ import org.robolectric.annotation.Config
 class TrieurTest {
     private val e = Essais()
 
-    @After fun fermer() = e.base.close()
+    @After fun fermer() = e.fermer()
 
     private fun passer() = runBlocking { e.trieur.passer {} }
 
@@ -115,6 +115,59 @@ class TrieurTest {
         assertEquals(PanneIa.DEMANDE_REFUSEE, passer().ia)
         assertEquals(Groupe.A_TRIER, e.trie(1).groupe)
         assertEquals(Groupe.PAS_TRIE, e.trie(2).groupe)
+    }
+
+    @Test
+    fun `un passage automatique ne represente un mail refuse qu'une fois par jour`() {
+        e.connecter(); e.activerIa()
+        e.lecture = { e.releve(e.mail(1, "a@exemple.com")) }
+        e.ia = { ReponseIa.Echec(PanneIa.DEMANDE_REFUSEE) }
+        fun automatique() = runBlocking { e.trieur.passer(automatique = true) {} }
+        automatique()
+        e.lecture = { e.releve() }
+        assertEquals(PanneIa.DEMANDE_REFUSEE, automatique().ia)
+        assertEquals(1, e.envoyes.size)
+        passer() // l'utilisateur a touché « Analyser »
+        assertEquals(2, e.envoyes.size)
+        e.heure += 24 * 3_600_000L
+        automatique()
+        assertEquals(3, e.envoyes.size)
+    }
+
+    @Test
+    fun `changer de boite pendant un passage n'y laisse aucun ancien mail`() {
+        e.connecter(); e.activerIa()
+        e.lecture = { e.releve(e.mail(1, "a@exemple.com"), e.mail(2, "b@exemple.com")) }
+        e.pendantIa = { e.connecter("imap.exemple.net"); e.trieur.verifierBoite() }
+        assertEquals(Bilan(), passer())
+        assertEquals(1, e.envoyes.size)
+        assertTrue(e.stock.mails().isEmpty())
+        assertNull(e.reglages.uidValidite)
+    }
+
+    @Test
+    fun `oublier le compte pendant la lecture n'y laisse rien non plus`() {
+        e.connecter(); e.activerIa()
+        e.lecture = { e.coffre.effacer(CoffreFort.COMPTE); e.releve(e.mail(1, "a@exemple.com")) }
+        passer()
+        assertTrue(e.envoyes.isEmpty())
+        assertTrue(e.stock.mails().isEmpty())
+    }
+
+    @Test
+    fun `le bilan et le debut d'une panne restent apres une fermeture`() {
+        e.connecter(); e.activerIa()
+        val debut = e.heure
+        e.lecture = { Lecture.Ratee(ResultatConnexion.SERVEUR_MUET) }
+        passer()
+        e.heure += 3_600_000L
+        passer()
+        assertEquals(Bilan(connexion = ResultatConnexion.SERVEUR_MUET), ReglagesTri(e.app).bilan)
+        assertEquals(debut, e.reglages.enPanneDepuis)
+        e.lecture = { Lecture.Reussie(e.releve().releve.copy(dossiersPossibles = listOf("Boîte 2"))) }
+        passer()
+        assertEquals(Bilan(dossiersPossibles = listOf("Boîte 2")), ReglagesTri(e.app).bilan)
+        assertEquals(0L, e.reglages.enPanneDepuis)
     }
 
     @Test

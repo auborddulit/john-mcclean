@@ -12,6 +12,7 @@ import io.github.auborddulit.johnmcclean.tri.Groupe
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -26,9 +27,9 @@ import org.robolectric.annotation.Config
 class MailsViewModelTest {
     private val e = Essais()
 
-    @After fun fermer() = e.base.close()
+    @After fun fermer() = e.fermer()
 
-    private fun modele() = MailsViewModel(e.app, e.stock, e.reglages, e.trieur, Dispatchers.Unconfined, { e.heure })
+    private fun modele() = e.modele()
     private fun MailsViewModel.mail(uid: Long) = mails!!.single { it.uid == uid }
     private fun MailsViewModel.listes() = listes.expediteurs.associate { it.valeur to it.garder }
 
@@ -69,6 +70,31 @@ class MailsViewModelTest {
         assertEquals(1, e.demandes.size)
         e.heure += 60_000; m.ouverture()
         assertEquals(2, e.demandes.size)
+    }
+
+    @Test
+    fun `un passage automatique se voit sur l'ecran ouvert`() {
+        val m = trie()
+        e.lecture = { e.releve(e.mail(4, "zoe@agence.example")) }
+        runBlocking { e.trieur.passer(automatique = true) {} }
+        assertEquals(4, m.mails!!.size)
+        e.lecture = { Lecture.Ratee(ResultatConnexion.SERVEUR_MUET) }
+        runBlocking { e.trieur.passer(automatique = true) {} }
+        assertEquals(ResultatConnexion.SERVEUR_MUET, m.bilan.connexion)
+    }
+
+    @Test
+    fun `une panne finie remet les passages automatiques a leur rythme`() {
+        val m = trie()
+        var reprises = 0
+        m.surReprise = { reprises++ }
+        m.analyser()
+        assertEquals(0, reprises)
+        e.lecture = { Lecture.Ratee(ResultatConnexion.SERVEUR_MUET) }
+        m.analyser()
+        e.lecture = { e.releve() }
+        m.analyser()
+        assertEquals(1, reprises)
     }
 
     @Test

@@ -46,6 +46,10 @@ data class MailTrie(
     val raison: String = "",
     val origine: Origine? = null,
     val avis: Avis? = null,
+    /** Déjà compté dans une notification du jour. */
+    val annonce: Boolean = false,
+    /** Quand Claude a refusé ce mail pour la dernière fois, ou 0. */
+    val refuseLe: Long = 0,
 ) {
     /** Une offre dont l'IA n'est pas assez sûre ne serait pas déplacée : elle est à vérifier. */
     val affichee: Categorie?
@@ -109,7 +113,6 @@ abstract class Base : RoomDatabase() {
  * elle-même rangée dans le [CoffreFort] : le coffre d'Android serait trop lent pour chaque mail.
  */
 class Stock(private val base: AccesTri, private val coffre: CoffreFort) {
-    private val verrou = Any()
 
     fun mails(): List<MailTrie> = base.lignes().mapNotNull(::ouvrir)
 
@@ -140,6 +143,11 @@ class Stock(private val base: AccesTri, private val coffre: CoffreFort) {
 
     @Volatile private var cle: SecretKey? = null
 
+    private companion object {
+        /** Le même pour l'écran et les passages automatiques, qui écrivent chacun de leur côté. */
+        val verrou = Any()
+    }
+
     private fun cle(): SecretKey = cle ?: synchronized(verrou) {
         cle ?: run {
             val gardee = coffre.lire(CoffreFort.CLE_DES_MAILS)
@@ -158,6 +166,7 @@ class Stock(private val base: AccesTri, private val coffre: CoffreFort) {
         val contenu = JSONObject().put("nom", m.nom).put("adresse", m.adresse).put("objet", m.objet).put("texte", m.texte)
             .putOpt("lien", m.lien?.name).putOpt("categorie", m.categorie?.name).put("score", m.score).put("raison", m.raison)
             .putOpt("origine", m.origine?.name).putOpt("avis", m.avis?.name)
+            .put("annonce", m.annonce).put("refuse", m.refuseLe)
         return Chiffre.fermer(::cle, "mail-${m.uid}", contenu.toString())?.let { LigneTri(m.uid, m.recu, it) }
     }
 
@@ -171,6 +180,7 @@ class Stock(private val base: AccesTri, private val coffre: CoffreFort) {
                 score = o.getDouble("score"), raison = o.getString("raison"),
                 origine = Origine.entries.firstOrNull { it.name == o.optString("origine") },
                 avis = Avis.entries.firstOrNull { it.name == o.optString("avis") },
+                annonce = o.optBoolean("annonce"), refuseLe = o.optLong("refuse"),
             )
         }
     } catch (_: JSONException) {

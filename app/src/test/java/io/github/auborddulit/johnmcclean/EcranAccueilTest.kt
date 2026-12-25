@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasText
 import io.github.auborddulit.johnmcclean.mail.Lecture
 import io.github.auborddulit.johnmcclean.mail.ResultatConnexion
+import io.github.auborddulit.johnmcclean.passage.ReglagesPassages
 import io.github.auborddulit.johnmcclean.tri.Categorie
 import io.github.auborddulit.johnmcclean.tri.Essais
 import io.github.auborddulit.johnmcclean.tri.Groupe
@@ -33,15 +34,17 @@ class EcranAccueilTest {
 
     private val e = Essais().apply { connecter() }
     private var comptes = 0
+    private var programmations = 0
+    private val passages by lazy { PassagesViewModel(e.app, ReglagesPassages(e.app), {}, { programmations++ }, Dispatchers.Unconfined) }
     private var ouvert: Groupe? = null
 
-    @After fun fermer() = e.base.close()
+    @After fun fermer() = e.fermer()
 
     private fun ouvrir(iaActive: Boolean = true): MailsViewModel {
-        val modele = MailsViewModel(e.app, e.stock, e.reglages, e.trieur, Dispatchers.Unconfined, { e.heure })
+        val modele = e.modele()
         modele.ouverture()
         regle.setContent {
-            KitTheme { EcranAccueil(modele, connecte = true, iaActive, onReglages = {}, onCompte = { comptes++ }, onGroupe = { ouvert = it }) }
+            KitTheme { EcranAccueil(modele, connecte = true, iaActive, passages, passages::choisirPrevenir, onReglages = {}, onCompte = { comptes++ }, onGroupe = { ouvert = it }) }
         }
         return modele
     }
@@ -68,6 +71,16 @@ class EcranAccueilTest {
         regle.onNodeWithText("Réessayer").performClick()
         regle.onNodeWithText("Aucun mail").assertIsDisplayed()
         regle.onNodeWithText("Serveur introuvable").assertDoesNotExist()
+    }
+
+    @Test
+    fun `la question de la notification ne se pose qu'une fois`() {
+        ouvrir()
+        regle.onNodeWithText("Vers 18:00 en semaine", substring = true).assertIsDisplayed()
+        regle.onNodeWithText("Oui").performClick()
+        regle.onNodeWithText("Une notification par jour ?").assertDoesNotExist()
+        assertEquals(true, ReglagesPassages(e.app).prevenir)
+        assertEquals(1, programmations)
     }
 
     @Test
