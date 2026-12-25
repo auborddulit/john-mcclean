@@ -32,6 +32,16 @@ enum class Probleme {
     ENREGISTREMENT, AUTRE,
 }
 
+/** L'échec d'une connexion, tel que l'écran doit le dire. */
+fun ResultatConnexion.enProbleme(): Probleme = when (this) {
+    ResultatConnexion.IDENTIFIANTS_REFUSES -> Probleme.IDENTIFIANTS_REFUSES
+    ResultatConnexion.SERVEUR_INTROUVABLE -> Probleme.SERVEUR_INTROUVABLE
+    ResultatConnexion.SERVEUR_MUET -> Probleme.SERVEUR_MUET
+    ResultatConnexion.CERTIFICAT_REFUSE -> Probleme.CERTIFICAT_REFUSE
+    ResultatConnexion.CHIFFREMENT_IMPOSSIBLE -> Probleme.CHIFFREMENT_IMPOSSIBLE
+    ResultatConnexion.REUSSIE, ResultatConnexion.AUTRE_ERREUR -> Probleme.AUTRE
+}
+
 class CompteViewModel(
     application: Application,
     private val coffre: CoffreFort,
@@ -43,7 +53,10 @@ class CompteViewModel(
     constructor(application: Application) :
         this(application, CoffreFort(application), ConnexionImap()::tester, Dispatchers.IO)
 
-    private var enregistre: Compte? by mutableStateOf(coffre.lire(CLE_COMPTE)?.let(Compte::depuisTexte))
+    private var enregistre: Compte? by mutableStateOf(coffre.lire(CoffreFort.COMPTE)?.let(Compte::depuisTexte))
+
+    /** Prévient que la boîte a été enregistrée ou oubliée : la liste des mails n'est plus la bonne. */
+    var surChangement: () -> Unit = {}
 
     /** L'adresse de la boîte enregistrée, ou null s'il n'y en a pas. */
     val adresse: String? get() = enregistre?.adresse
@@ -87,10 +100,15 @@ class CompteViewModel(
         viewModelScope.launch {
             val resultat = withContext(fond) { tester(compte) }
             if (resultat == ResultatConnexion.REUSSIE) {
-                if (withContext(fond) { coffre.ecrire(CLE_COMPTE, compte.versTexte()) }) {
+                val garde = withContext(fond) {
+                    coffre.effacer(CoffreFort.MAILS) // les mails de l'ancienne boîte
+                    coffre.ecrire(CoffreFort.COMPTE, compte.versTexte())
+                }
+                if (garde) {
                     enregistre = compte
                     formulaire = depuisEnregistre()
                     reussite = true
+                    surChangement()
                 } else {
                     probleme = Probleme.ENREGISTREMENT
                 }
@@ -103,10 +121,12 @@ class CompteViewModel(
 
     fun oublier() {
         if (enCours) return
-        coffre.effacer(CLE_COMPTE)
+        coffre.effacer(CoffreFort.COMPTE)
+        coffre.effacer(CoffreFort.MAILS)
         enregistre = null
         formulaire = Formulaire()
         probleme = null
+        surChangement()
     }
 
     /** Le compte à essayer, ou null (et [probleme] rempli) si un champ ne va pas. */
@@ -138,17 +158,7 @@ class CompteViewModel(
     } ?: Formulaire()
 
     private companion object {
-        const val CLE_COMPTE = "compte"
         val ADRESSE = Regex("""[^\s@]+@[^\s@]+\.[^\s@.]+""")
         val SERVEUR = Regex("""[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?""")
-
-        fun ResultatConnexion.enProbleme(): Probleme = when (this) {
-            ResultatConnexion.IDENTIFIANTS_REFUSES -> Probleme.IDENTIFIANTS_REFUSES
-            ResultatConnexion.SERVEUR_INTROUVABLE -> Probleme.SERVEUR_INTROUVABLE
-            ResultatConnexion.SERVEUR_MUET -> Probleme.SERVEUR_MUET
-            ResultatConnexion.CERTIFICAT_REFUSE -> Probleme.CERTIFICAT_REFUSE
-            ResultatConnexion.CHIFFREMENT_IMPOSSIBLE -> Probleme.CHIFFREMENT_IMPOSSIBLE
-            ResultatConnexion.REUSSIE, ResultatConnexion.AUTRE_ERREUR -> Probleme.AUTRE
-        }
     }
 }

@@ -6,7 +6,7 @@ Une app Android qui repère le démarchage commercial dans une boîte mail IMAP 
 
 *Yippee-ki-yay, démarcheur !*
 
-**En construction.** La version actuelle sait seulement se connecter à la boîte mail : elle n'affiche et ne trie encore aucun mail. Le cahier des charges est dans [`CLAUDE.md`](CLAUDE.md), l'avancement dans [`SUIVI.md`](SUIVI.md), les écrans dans [`maquettes/`](maquettes).
+**En construction.** La version actuelle affiche les 20 derniers mails, sans rien modifier : elle ne trie encore rien. Le cahier des charges est dans [`CLAUDE.md`](CLAUDE.md), l'avancement dans [`SUIVI.md`](SUIVI.md), les écrans dans [`maquettes/`](maquettes).
 
 ## Installer
 
@@ -14,7 +14,7 @@ Les versions publiées sont dans les [Releases](https://github.com/auborddulit/j
 
 ## Vie privée
 
-L'app se connecte seulement à la boîte mail réglée par l'utilisateur, en IMAP, par une liaison toujours chiffrée. L'adresse et le mot de passe restent sur le téléphone, chiffrés avec une clé d'Android Keystore, et ne partent pas dans les sauvegardes.
+L'app se connecte seulement à la boîte mail réglée par l'utilisateur, en IMAP, par une liaison toujours chiffrée. L'adresse, le mot de passe et la dernière liste de mails (expéditeur, objet, début du texte) restent sur le téléphone, chiffrés avec une clé d'Android Keystore, et ne partent pas dans les sauvegardes.
 
 Quand le tri par IA existera, elle enverra aussi à l'API Claude (Anthropic) l'expéditeur, l'objet et le début du texte des mails d'expéditeurs inconnus. Ces données sortiront alors du téléphone. Sans clé API, rien ne lui sera envoyé.
 
@@ -30,4 +30,4 @@ An Android app that spots cold sales emails in an IMAP mailbox and files them aw
 
 *Yippee-ki-yay, marketer!*
 
-Work in progress: the current version can only connect to the mailbox. It does not show or sort any mail yet, and it only connects to the mail server you set. License: GPL-3.0 or later.
+Work in progress: the current version shows the 20 latest emails and changes nothing. It does not sort mail yet, and it only connects to the mail server you set. License: GPL-3.0 or later.

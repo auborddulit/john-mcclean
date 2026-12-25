@@ -6,11 +6,14 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.auborddulit.kit.KitTheme
 
@@ -26,7 +29,10 @@ class MainActivity : ComponentActivity() {
 private enum class Ecran { ACCUEIL, REGLAGES, COMPTE, A_PROPOS }
 
 @Composable
-private fun AppJohnMcClean(preferences: Preferences, modele: CompteViewModel = viewModel()) {
+private fun AppJohnMcClean(preferences: Preferences, modele: CompteViewModel = viewModel(), mails: MailsViewModel = viewModel()) {
+    SideEffect { modele.surChangement = mails::boiteChangee }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { mails.ouverture() }
+
     var theme by remember { mutableStateOf(preferences.theme) }
     var accent by remember { mutableStateOf(preferences.accent) }
     // Les écrans ouverts, du premier au dernier : le retour enlève le dernier.
@@ -40,7 +46,7 @@ private fun AppJohnMcClean(preferences: Preferences, modele: CompteViewModel = v
         BackHandler(enabled = pile.size > 1) { retour() }
         when (pile.last()) {
             Ecran.ACCUEIL -> EcranAccueil(
-                connecte = modele.adresse != null, onReglages = { aller(Ecran.REGLAGES) }, onAjouter = ::compte,
+                modele = mails, connecte = modele.adresse != null, onReglages = { aller(Ecran.REGLAGES) }, onCompte = ::compte,
             )
             Ecran.REGLAGES -> EcranReglages(
                 adresse = modele.adresse,
