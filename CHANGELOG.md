@@ -1,5 +1,25 @@
 # Journal des changements · Changelog
 
+## 0.1 — 2026-12-26 · étape 6
+
+### Français
+- Tu peux couper le mode test, dans les réglages : l'app range alors les démarchages dans un dossier de ta boîte que tu choisis. Elle ne supprime rien et n'envoie rien.
+- Avant de le couper, l'app te demande s'il faut aussi ranger les démarchages déjà repérés.
+- Nouvel onglet « Historique » : chaque mail rangé y reste trois mois, avec « Annuler » pour le remettre dans ta boîte de réception. L'app n'y touche plus ensuite.
+- Hors mode test, « Écarter » range aussi le mail, et le bandeau permet d'annuler.
+- « Certitude pour écarter » se règle de 70 à 99 %. Le réglage conseillé reste 90 %.
+- La notification du jour dit combien de démarchages ont été rangés.
+- Un nouveau compte recommence toujours en mode test.
+
+### English
+- You can turn off test mode in the settings: the app then files sales pitches in a folder of your mailbox that you choose. It deletes nothing and sends nothing.
+- Before turning it off, the app asks whether to file the sales pitches already spotted too.
+- New “History” tab: each filed email stays there for three months, with “Undo” to put it back in your inbox. The app then leaves it alone.
+- With test mode off, “Set aside” also files the email, and the bar at the bottom lets you undo it.
+- “Certainty to set aside” can be set from 70 to 99%. The recommended setting is still 90%.
+- The daily notification says how many sales pitches were filed.
+- A new account always starts in test mode again.
+
 ## 0.1 — 2026-12-25 · mails déjà rangés
 
 ### Français

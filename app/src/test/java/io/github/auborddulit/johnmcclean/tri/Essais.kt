@@ -4,12 +4,18 @@ import android.app.Application
 import androidx.lifecycle.ViewModelStore
 import androidx.room.Room
 import io.github.auborddulit.johnmcclean.MailsViewModel
+import io.github.auborddulit.johnmcclean.mail.ADeplacer
+import io.github.auborddulit.johnmcclean.mail.BilanRangement
 import io.github.auborddulit.johnmcclean.mail.CoffreFort
 import io.github.auborddulit.johnmcclean.mail.Compte
 import io.github.auborddulit.johnmcclean.mail.Demande
+import io.github.auborddulit.johnmcclean.mail.Dossier
+import io.github.auborddulit.johnmcclean.mail.Dossiers
+import io.github.auborddulit.johnmcclean.mail.Issue
 import io.github.auborddulit.johnmcclean.mail.Lecture
 import io.github.auborddulit.johnmcclean.mail.Lien
 import io.github.auborddulit.johnmcclean.mail.Mail
+import io.github.auborddulit.johnmcclean.mail.Ordre
 import io.github.auborddulit.johnmcclean.mail.Releve
 import javax.crypto.spec.SecretKeySpec
 import kotlinx.coroutines.Dispatchers
@@ -29,10 +35,18 @@ class Essais {
     val systemes = mutableListOf<String>()
     var pendantIa: () -> Unit = {}
     var lecture: (Demande) -> Lecture = { releve() }
+    val ordres = mutableListOf<Ordre>()
+    var numero = 500L
+    var pendantRangement: () -> Unit = {}
+    /** Ce que devient chaque mail déplacé, ou null si le serveur n'a pas répondu. */
+    var issue: (ADeplacer) -> Issue? = { Issue.Arrive(numero++, 1, it.messageId) }
+    var bilanRangement = BilanRangement()
+    var dossiers: Dossiers = Dossiers.Lus(listOf(PUB))
     var ia: (MailPourIa) -> ReponseIa = { DEMARCHAGE }
 
     val trieur = Trieur(
         app, stock, coffre, reglages, { _, d -> demandes += d; lecture(d) },
+        { _, ordre, continuer, fait -> ordres += ordre; pendantRangement(); ordre.mails.filter(continuer).forEach { m -> issue(m)?.let { fait(m, it) } }; bilanRangement }, { dossiers },
         { _, _, systeme, mail -> envoyes += mail; systemes += systeme; pendantIa(); ia(mail) }, { heure },
     )
 
@@ -57,11 +71,15 @@ class Essais {
         )
 
     fun mail(uid: Long, adresse: String, texte: String = "Bonjour") =
-        Mail(uid, adresse.substringBefore('@'), adresse, "Mail $uid", heure, texte)
+        Mail(uid, adresse.substringBefore('@'), adresse, "Mail $uid", heure, texte, "<$uid@essai.example>")
+
+    /** L'utilisateur a choisi son dossier et coupé le mode test. */
+    fun couperModeTest() { reglages.choisirDossier(PUB); reglages.modeTest = false }
 
     fun trie(uid: Long) = stock.mails().single { it.uid == uid }
 
     companion object {
+        val PUB = Dossier("INBOX.Pub", "Pub")
         val DEMARCHAGE = ReponseIa.Classe(Categorie.DEMARCHAGE, 0.95, "Offre commerciale non demandée")
     }
 }

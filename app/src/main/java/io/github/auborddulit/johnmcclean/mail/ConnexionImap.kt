@@ -65,6 +65,16 @@ class ConnexionImap(
     fun relever(compte: Compte, demande: Demande): Lecture =
         avecBoite(compte, { Lecture.Reussie(relever(it, demande)) }, { Lecture.Ratee(it) })
 
+    /**
+     * Déplace des mails : le seul endroit de l'app qui modifie la boîte. [continuer] est demandé avant chaque
+     * mail, et [fait] prévient aussitôt après.
+     */
+    fun deplacer(compte: Compte, ordre: Ordre, continuer: (ADeplacer) -> Boolean, fait: (ADeplacer, Issue) -> Unit): BilanRangement =
+        avecBoite(compte, { BilanRangement(panne = Rangement(it).deplacer(ordre, continuer, fait)) }, { BilanRangement(connexion = it) })
+
+    /** Les dossiers où ranger les démarchages. */
+    fun dossiers(compte: Compte): Dossiers = avecBoite(compte, { Dossiers.Lus(Rangement.dossiers(it)) }, { Dossiers.Rates(it) })
+
     private fun relever(boite: Store, demande: Demande): Releve {
         val releve = boite.dossier("INBOX") { reception ->
             val uids = reception as UIDFolder
@@ -164,6 +174,7 @@ class ConnexionImap(
             add("From")
             add("Subject")
             add("Date")
+            add(Rangement.IDENTIFIANT)
             add(IMAPFolder.FetchProfileItem.INTERNALDATE)
             add(FetchProfile.Item.CONTENT_INFO)
             add(UIDFolder.FetchProfileItem.UID)
@@ -185,6 +196,7 @@ class ConnexionImap(
             recu = siLisible(null) { message.receivedDate }?.time
                 ?: siLisible(null) { MailDateFormat().parse(message.getHeader("Date")?.firstOrNull().orEmpty()) }?.time ?: 0L,
             texte = siLisible("") { TexteDuMail.debut(message, TEXTE) },
+            messageId = EnTetes.identifiant(siLisible(null) { message.getHeader(Rangement.IDENTIFIANT)?.firstOrNull() }),
         )
     }
 

@@ -1,8 +1,12 @@
 package io.github.auborddulit.johnmcclean
 
+import io.github.auborddulit.johnmcclean.mail.BilanRangement
 import io.github.auborddulit.johnmcclean.mail.CoffreFort
+import io.github.auborddulit.johnmcclean.mail.Dossier
+import io.github.auborddulit.johnmcclean.mail.Issue
 import io.github.auborddulit.johnmcclean.mail.Lecture
 import io.github.auborddulit.johnmcclean.mail.Lien
+import io.github.auborddulit.johnmcclean.mail.PanneRangement
 import io.github.auborddulit.johnmcclean.mail.ResultatConnexion
 import io.github.auborddulit.johnmcclean.tri.Avis
 import io.github.auborddulit.johnmcclean.tri.Categorie
@@ -182,5 +186,107 @@ class MailsViewModelTest {
         assertEquals("23 déc.", a(jour.minusDays(2)))
         assertEquals("23 déc. 2025", a(jour.minusDays(367)))
         assertEquals("", dateCourte(e.app, 0, jour))
+    }
+
+    /** La boîte de [trie], puis le mode test coupé. */
+    private fun pourDeVrai(rangerDeja: Boolean = false) = trie().apply { choisirDossier(Essais.PUB); couperModeTest(rangerDeja) }
+    private fun MailsViewModel.deplaces() = deplacements.map { it.mail.adresse }.toSet()
+
+    @Test
+    fun `couper le mode test ne range les mails deja reperes que si on le demande`() {
+        val m = pourDeVrai()
+        assertTrue(e.ordres.isEmpty())
+        assertEquals(2, m.dejaReperes.size)
+        m.remettreModeTest()
+        m.couperModeTest(rangerDeja = true)
+        assertEquals(setOf("julie@agence.example", "paul@agence.example"), m.deplaces())
+        assertEquals(listOf(3L), m.mails!!.map { it.uid })
+        // Il les a déjà vus : la notification du jour n'en parle pas.
+        assertTrue(m.deplacements.all { it.annonce })
+    }
+
+    @Test
+    fun `ecarter range le mail, et annuler le remet comme avant, sans trace`() {
+        val m = pourDeVrai()
+        m.donnerAvis(m.mail(1), Avis.ECARTER)
+        assertEquals(R.string.bandeau_range to "Pub", m.annulation!!.run { message to nom })
+        assertEquals(setOf("julie@agence.example"), m.deplaces())
+        m.annulation!!.defaire()
+        assertTrue(m.deplacements.isEmpty())
+        val revenu = m.mails!!.single { it.adresse == "julie@agence.example" }
+        assertEquals(Groupe.A_TRIER to null, revenu.run { groupe to avis })
+        assertEquals(listOf("INBOX.Pub", "INBOX"), e.ordres.last().run { listOf(de, vers) })
+    }
+
+    @Test
+    fun `sans reseau, ecarter le dit et le mail attend`() {
+        val m = pourDeVrai()
+        e.issue = { null }
+        m.donnerAvis(m.mail(1), Avis.ECARTER)
+        assertEquals(R.string.bandeau_sera_range, m.annulation!!.message)
+        assertEquals(Groupe.EN_ATTENTE, m.mail(1).groupe)
+        m.laisser(m.mail(1))
+        assertEquals(Groupe.GARDE, m.mail(1).groupe)
+        assertEquals(R.string.bandeau_laisse, m.annulation!!.message)
+    }
+
+    @Test
+    fun `ecarter une entreprise ne range pas ses mails deja gardes`() {
+        val m = pourDeVrai()
+        m.donnerAvis(m.mail(2), Avis.GARDER)
+        e.lecture = { e.releve(e.mail(4, "facture@agence.example"), liens = mapOf("facture@agence.example" to Lien.ECRIT)) }
+        m.analyser()
+        m.lister("agence.example", garder = false, depuis = m.mail(1))
+        assertEquals(setOf("julie@agence.example"), m.deplaces())
+        assertEquals(listOf(Groupe.GARDE, Groupe.GARDE), listOf(2L, 4L).map { m.mail(it).groupe })
+        m.annulation!!.defaire()
+        assertTrue(m.listes().isEmpty() && m.deplacements.isEmpty())
+    }
+
+    @Test
+    fun `annuler dans l'historique remet le mail et propose de garder l'expediteur`() {
+        val m = pourDeVrai(rangerDeja = true)
+        m.annulerDeplacement(m.deplacements.first { it.mail.adresse == "julie@agence.example" })
+        assertEquals(R.string.bandeau_remis to R.string.toujours_garder, m.annulation!!.run { message to bouton })
+        assertEquals(1, m.deplacements.count { it.remis })
+        assertTrue(m.retours.isEmpty())
+        assertTrue(m.listes().isEmpty())
+        m.annulation!!.defaire()
+        assertEquals(mapOf("julie@agence.example" to true), m.listes())
+
+        e.issue = { null }
+        e.bilanRangement = BilanRangement(connexion = ResultatConnexion.SERVEUR_INTROUVABLE)
+        m.annulerDeplacement(m.deplacements.first { !it.remis })
+        assertEquals(R.string.bandeau_retour_connexion to null, m.annulation!!.run { message to bouton })
+        assertEquals("Pub", m.annulation!!.nom)
+        assertEquals(1, m.deplacements.count { !it.remis })
+    }
+
+    @Test
+    fun `choisir un autre dossier fait partir ce qui attendait`() {
+        val m = pourDeVrai()
+        e.issue = { null }
+        e.bilanRangement = BilanRangement(PanneRangement.DOSSIER_INTROUVABLE)
+        m.donnerAvis(m.mail(1), Avis.ECARTER)
+        assertEquals(PanneRangement.DOSSIER_INTROUVABLE, m.bilan.rangement)
+        e.issue = { Issue.Arrive(70, 1, it.messageId) }
+        e.bilanRangement = BilanRangement()
+        m.choisirDossier(Dossier("INBOX.Autre", "Autre"))
+        assertNull(m.bilan.rangement)
+        assertEquals("INBOX.Autre", m.deplacements.single().dossier)
+    }
+
+    @Test
+    fun `remettre le mode test, rien ne part plus`() {
+        val m = pourDeVrai()
+        e.issue = { null }
+        m.donnerAvis(m.mail(1), Avis.ECARTER)
+        m.remettreModeTest()
+        assertEquals(Groupe.ECARTE, m.mail(1).groupe)
+        val ordres = e.ordres.size
+        m.donnerAvis(m.mail(2), Avis.ECARTER)
+        m.analyser()
+        assertEquals(ordres, e.ordres.size)
+        assertEquals(R.string.bandeau_avis, m.annulation!!.message)
     }
 }

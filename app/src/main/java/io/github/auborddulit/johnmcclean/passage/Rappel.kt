@@ -74,26 +74,33 @@ class Rappel(
     private fun prevenir() {
         if (bloquee(contexte)) return
         val nouveaux = stock.mails().filter { it.groupe == Groupe.A_TRIER && !it.annonce && !it.parti }
+        val ranges = stock.deplacements().filter { !it.annonce && !it.remis }
         val arret = arret()
-        if (nouveaux.isEmpty() && arret == null) return
-        val (titre, texte) = message(nouveaux, arret)
-        afficher(titre, texte)
+        if (nouveaux.isEmpty() && ranges.isEmpty() && arret == null) return
+        val (titre, texte) = message(nouveaux, ranges.size, arret)
+        afficher(titre, texte, historique = nouveaux.isEmpty() && arret == null)
+        ranges.forEach(stock::annoncer)
         nouveaux.forEach { mail -> stock.modifier(mail.uid) { it.copy(annonce = true) } }
     }
 
-    private fun message(nouveaux: List<MailTrie>, arret: String?): Pair<String, String> {
+    private fun message(nouveaux: List<MailTrie>, ranges: Int, arret: String?): Pair<String, String> {
         val r = contexte.resources
-        val combien = r.getQuantityString(R.plurals.notif_nouveaux, nouveaux.size, nouveaux.size)
+        // Hors mode test, les démarchages sûrs sont déjà rangés : ce qui reste est à vérifier.
+        val combien = if (nouveaux.isEmpty()) null
+        else r.getQuantityString(if (tri.modeTest) R.plurals.notif_nouveaux else R.plurals.notif_verifier, nouveaux.size, nouveaux.size)
+        val rangement = if (ranges == 0) null else r.getQuantityString(R.plurals.notif_ranges, ranges, ranges)
         if (arret != null) {
-            return r.getString(R.string.notif_arret) to
-                if (nouveaux.isEmpty()) r.getString(R.string.notif_arret_texte, arret) else r.getString(R.string.notif_arret_et_mails, arret, combien)
+            return r.getString(R.string.notif_arret) to ((combien ?: rangement)?.let { r.getString(R.string.notif_arret_et_mails, arret, it) }
+                ?: r.getString(R.string.notif_arret_texte, arret))
         }
-        val demarchages = nouveaux.count { it.affichee == Categorie.DEMARCHAGE }
-        val aVerifier = nouveaux.size - demarchages
+        if (combien == null) return rangement.orEmpty() to r.getString(R.string.notif_toucher_verifier)
+        val demarchages = if (tri.modeTest) nouveaux.count { it.affichee(tri.seuil) == Categorie.DEMARCHAGE } else 0
+        val aVerifier = if (tri.modeTest) nouveaux.size - demarchages else 0
         return combien to listOfNotNull(
             if (demarchages > 0) r.getQuantityString(R.plurals.notif_demarchages, demarchages, demarchages) else null,
             if (aVerifier > 0) r.getString(R.string.notif_a_verifier, aVerifier) else null,
-        ).joinToString(" · ")
+            rangement,
+        ).joinToString(" · ").ifEmpty { r.getString(R.string.notif_toucher_verifier) }
     }
 
     /** Pourquoi le tri est arrêté, ou null. Une coupure passagère ne compte qu'au bout de quelques heures. */
@@ -103,6 +110,7 @@ class Rappel(
         if (passagere && maintenant() - tri.enPanneDepuis < PATIENCE) return null
         return when {
             bilan.connexion != null -> contexte.getString(textes(bilan.connexion.enProbleme()).first)
+            bilan.rangement != null -> contexte.getString(textes(bilan.rangement).first)
             bilan.dossiersPossibles.isNotEmpty() -> contexte.getString(R.string.notif_envoyes)
             // Un seul mail refusé n'arrête pas le tri des autres.
             bilan.ia != null && bilan.ia != PanneIa.DEMANDE_REFUSEE -> contexte.getString(textes(bilan.ia).first)
@@ -111,10 +119,11 @@ class Rappel(
     }
 
     @SuppressLint("MissingPermission") // vérifiée par bloquee()
-    private fun afficher(titre: String, texte: String) {
+    private fun afficher(titre: String, texte: String, historique: Boolean) {
         creerCanal(contexte)
         val ouvrir = PendingIntent.getActivity(
-            contexte, 0, Intent(contexte, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            contexte, 0, Intent(contexte, MainActivity::class.java).putExtra(MainActivity.HISTORIQUE, historique)
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val notification = NotificationCompat.Builder(contexte, CANAL)

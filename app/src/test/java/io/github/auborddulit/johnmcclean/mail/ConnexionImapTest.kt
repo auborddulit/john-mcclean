@@ -55,11 +55,30 @@ class ConnexionImapTest {
                 val client = prise.accept()
                 val dedans = Socket("localhost", mail.imap.port)
                 enFond { client.use { ecouter(it, dedans) } }
-                enFond { dedans.use { it.getInputStream().copyTo(client.getOutputStream()) } }
+                enFond { dedans.use { repondre(it, client) } }
             }
         }
         return prise.localPort
     }
+
+    /** Ce que le faux serveur ne dit plus savoir faire. */
+    private var sansCapacites = emptyList<String>()
+    /** Coupe la liaison au moment où le serveur répond [coupureReponse] : la commande, elle, est faite. */
+    private var coupureReponse: String? = null
+
+    private fun repondre(dedans: Socket, client: Socket) {
+        val tampon = ByteArray(8192)
+        while (true) {
+            val n = dedans.getInputStream().read(tampon).takeIf { it >= 0 } ?: return
+            val texte = String(tampon, 0, n, Charsets.ISO_8859_1)
+            if (coupureReponse?.let { it in texte } == true) return client.close()
+            val change = if ("CAPABILITY" in texte) sansCapacites.fold(texte) { t, c -> t.replace(" $c", "") } else texte
+            client.getOutputStream().write(change.toByteArray(Charsets.ISO_8859_1))
+        }
+    }
+
+    /** Ce que l'app a demandé au serveur. */
+    private val demandes: MutableList<String> = Collections.synchronizedList(mutableListOf())
 
     /** Coupe la liaison quand le client demande [coupure]. */
     private var coupure: String? = null
@@ -70,6 +89,7 @@ class ConnexionImapTest {
         val tampon = ByteArray(8192)
         while (true) {
             val n = client.getInputStream().read(tampon).takeIf { it >= 0 } ?: return
+            demandes += String(tampon, 0, n, Charsets.ISO_8859_1)
             if (coupure?.let { it in String(tampon, 0, n, Charsets.ISO_8859_1) } == true) return dedans.close()
             refus?.let { mot ->
                 val i = String(tampon, 0, n, Charsets.ISO_8859_1).indexOf(mot)
@@ -439,6 +459,129 @@ class ConnexionImapTest {
         assertEquals(listOf("s"), releve.mails.map { it.objet })
         assertEquals(emptyMap<String, Lien>(), releve.liens)
         assertEquals(listOf("Sent"), releve.dossiersPossibles)
+    }
+
+    private fun boite(nom: String) = serveur!!.managers.imapHostManager.getFolder(serveur!!.userManager.getUser("contact@exemple.fr"), nom)
+    private fun objets(nom: String) = boite(nom).messages.filterNot { it.flags.contains(Flags.Flag.DELETED) }.map { it.mimeMessage.subject }
+
+    /** Deux mails à ranger entre deux autres, dont un que l'utilisateur a marqué « supprimé » lui-même. */
+    private fun preparerRangement(): Pair<Int, Ordre> {
+        val port = demarrer()
+        deposer(
+            "Subject: vrai\nMessage-ID: <1@x.example>\n\nBonjour", "Subject: pub un\nMessage-ID: <2@x.example>\n\nBonjour",
+            "Subject: supprime\n\nBonjour", "Subject: pub deux\n\nSans identifiant",
+        )
+        marquerSupprimes("supprime")
+        envoyer("Démarchage", "Subject: ancien\r\nMessage-ID: <0@x.example>")
+        val releve = relever(port)
+        fun aDeplacer(objet: String) = releve.mails.single { it.objet == objet }.let { ADeplacer(it.uid, it.messageId) }
+        demandes.clear()
+        return port to Ordre("INBOX", releve.uidValidite, "Démarchage", listOf(aDeplacer("pub un"), aDeplacer("pub deux")))
+    }
+
+    private fun deplacer(port: Int, ordre: Ordre, continuer: (ADeplacer) -> Boolean = { true }): Pair<BilanRangement, List<Issue>> {
+        val issues = mutableListOf<Issue>()
+        return connexion.deplacer(compte(port), ordre, continuer) { _, issue -> issues += issue } to issues
+    }
+
+    /** L'aller et le retour, quel que soit ce que le serveur sait faire. Jamais de nettoyage général. */
+    private fun allerRetour(vararg absentes: String) {
+        val (port, ordre) = preparerRangement()
+        sansCapacites = absentes.toList()
+        val (bilan, issues) = deplacer(port, ordre)
+        assertEquals(BilanRangement(), bilan)
+        assertEquals(listOf("vrai"), objets("INBOX"))
+        assertEquals(listOf("ancien", "pub un", "pub deux"), objets("Démarchage"))
+        val pub = boite("Démarchage").messages.associate { it.mimeMessage.subject to it.uid }
+        assertEquals(listOf(pub["pub un"], pub["pub deux"]), issues.map { (it as Issue.Arrive).uid })
+        assertEquals("<2@x.example>", (issues[0] as Issue.Arrive).messageId)
+        // Le mail que l'utilisateur avait marqué « supprimé » est toujours là : il pourra encore le récupérer.
+        assertTrue(boite("INBOX").messages.any { it.mimeMessage.subject == "supprime" })
+        assertTrue(boite("INBOX").messages.none { it.flags.contains(Flags.Flag.SEEN) })
+
+        val retour = Ordre("Démarchage", (issues[0] as Issue.Arrive).validite, "INBOX", issues.map { (it as Issue.Arrive).let { a -> ADeplacer(a.uid, a.messageId) } })
+        assertEquals(BilanRangement(), deplacer(port, retour).first)
+        assertEquals(listOf("vrai", "pub un", "pub deux"), objets("INBOX"))
+        assertEquals(listOf("ancien"), objets("Démarchage"))
+        val lignes = demandes.flatMap { it.lines() }.map { it.substringAfter(' ').trim().uppercase() }
+        assertTrue(lignes.none { it == "EXPUNGE" })
+        assertEquals("MOVE" !in absentes, lignes.any { it.startsWith("MOVE") || it.startsWith("UID MOVE") })
+        assertEquals("MOVE" in absentes, lignes.any { it.startsWith("COPY") || it.startsWith("UID COPY") })
+        assertEquals("MOVE" in absentes && "UIDPLUS" !in absentes, lignes.any { it.startsWith("UID EXPUNGE ") })
+        assertTrue(demandes.any { "D&AOk-marchage" in it })
+        // Refermer un dossier ouvert en écriture avec CLOSE ferait aussi un nettoyage général.
+        lignes.forEachIndexed { i, l -> if (l == "CLOSE") assertTrue(lignes.take(i).last { it.startsWith("SELECT") || it.startsWith("EXAMINE") }.startsWith("EXAMINE")) }
+    }
+
+    @Test fun `ranger puis remettre, sur un serveur moderne`() = allerRetour()
+    @Test fun `ranger puis remettre, quand le serveur ne donne pas les nouveaux numeros`() = allerRetour("UIDPLUS")
+    @Test fun `ranger puis remettre, quand le serveur ne sait que copier`() = allerRetour("MOVE")
+    @Test fun `ranger puis remettre, sur un serveur tres ancien`() = allerRetour("MOVE", "UIDPLUS")
+
+    @Test
+    fun `une coupure juste apres le deplacement ne perd pas la trace du mail`() {
+        val (port, ordre) = preparerRangement()
+        coupureReponse = "COPYUID"
+        val (bilan, issues) = deplacer(port, ordre)
+        assertEquals(ResultatConnexion.SERVEUR_MUET, bilan.connexion)
+        assertEquals(emptyList<Issue>(), issues)
+        assertEquals(listOf("ancien", "pub un"), objets("Démarchage"))
+
+        coupureReponse = null
+        val suite = deplacer(port, ordre).second
+        assertEquals(boite("Démarchage").messages.single { it.mimeMessage.subject == "pub un" }.uid, (suite[0] as Issue.Arrive).uid)
+        assertEquals(listOf("ancien", "pub un", "pub deux"), objets("Démarchage"))
+    }
+
+    @Test
+    fun `une coupure juste apres la copie laisse au pire un doublon, jamais un mail perdu`() {
+        val (port, ordre) = preparerRangement()
+        sansCapacites = listOf("MOVE")
+        coupureReponse = "COPYUID"
+        assertEquals(ResultatConnexion.SERVEUR_MUET, deplacer(port, ordre).first.connexion)
+        assertTrue("pub un" in objets("INBOX"))
+        coupureReponse = null
+        assertEquals(BilanRangement(), deplacer(port, ordre).first)
+        assertEquals(listOf("vrai"), objets("INBOX"))
+        assertEquals(listOf("ancien", "pub un", "pub un", "pub deux"), objets("Démarchage"))
+    }
+
+    @Test
+    fun `si la copie est refusee, l'original ne bouge pas`() {
+        val (port, ordre) = preparerRangement()
+        sansCapacites = listOf("MOVE")
+        refus = "COPY"
+        val (bilan, issues) = deplacer(port, ordre)
+        assertEquals(PanneRangement.REFUSE, bilan.panne)
+        assertEquals(emptyList<Issue>(), issues)
+        assertEquals(listOf("vrai", "pub un", "pub deux"), objets("INBOX"))
+        assertTrue(demandes.none { "STORE" in it })
+    }
+
+    @Test
+    fun `dossier disparu, mail deja range par l'utilisateur, et arret demande`() {
+        val (port, ordre) = preparerRangement()
+        assertEquals(PanneRangement.DOSSIER_INTROUVABLE, deplacer(port, ordre.copy(vers = "Ailleurs")).first.panne)
+        assertEquals(emptyList<Issue>(), deplacer(port, ordre) { false }.second)
+        assertEquals(listOf("vrai", "pub un", "pub deux"), objets("INBOX"))
+        marquerSupprimes("pub un")
+        assertEquals(Issue.Absent, deplacer(port, ordre).second[0])
+        // Une autre numérotation : seul l'identifiant du mail compte.
+        val autre = ordre.copy(validite = 12345, mails = listOf(ADeplacer(1, "<1@x.example>"), ADeplacer(1, "")))
+        val issues = deplacer(port, autre).second
+        assertTrue(issues[0] is Issue.Arrive)
+        assertEquals(Issue.Absent, issues[1])
+        assertEquals(listOf("ancien", "pub deux", "vrai"), objets("Démarchage"))
+    }
+
+    @Test
+    fun `les dossiers proposes sont lisibles, sans corbeille, indesirables ni envoyes`() {
+        val port = demarrer()
+        listOf("Pub", "Pub.2025", "Corbeille", "Corbeille.Vieux", "Spam", "Sent", "Drafts", "INBOX.Démarchage", "Archives").forEach { envoyer(it) }
+        assertEquals(
+            listOf("Archives", "Démarchage", "Pub", "Pub/2025"), (connexion.dossiers(compte(port)) as Dossiers.Lus).dossiers.map { it.nom },
+        )
+        assertEquals(ResultatConnexion.IDENTIFIANTS_REFUSES, (connexion.dossiers(compte(port, "faux")) as Dossiers.Rates).raison)
     }
 
     private companion object {

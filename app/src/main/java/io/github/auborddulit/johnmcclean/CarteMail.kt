@@ -39,7 +39,7 @@ import io.github.auborddulit.kit.Pastille
 
 /** Un mail : qui, quoi, pourquoi il est rangé là, et les boutons pour corriger. */
 @Composable
-fun CarteMail(mail: MailTrie, onAvis: (Avis) -> Unit, onOptions: () -> Unit) {
+fun CarteMail(mail: MailTrie, seuil: Int, onAvis: (Avis) -> Unit, onOptions: () -> Unit) {
     val c = Kit.couleurs
     val nom = mail.nom.ifEmpty { stringResource(R.string.mail_sans_expediteur) }
     val aTrier = mail.groupe == Groupe.A_TRIER
@@ -56,7 +56,7 @@ fun CarteMail(mail: MailTrie, onAvis: (Avis) -> Unit, onOptions: () -> Unit) {
                         dateCourte(LocalContext.current, mail.recu),
                         style = MaterialTheme.typography.bodySmall, color = c.texteSecondaire,
                     )
-                    mail.affichee == Categorie.DEMARCHAGE -> Pastille(stringResource(R.string.pastille_demarchage))
+                    mail.affichee(seuil) == Categorie.DEMARCHAGE -> Pastille(stringResource(R.string.pastille_demarchage))
                     else -> PastilleContour(stringResource(R.string.pastille_a_verifier))
                 }
             }
@@ -89,7 +89,7 @@ fun CarteMail(mail: MailTrie, onAvis: (Avis) -> Unit, onOptions: () -> Unit) {
 }
 
 @Composable
-private fun raison(mail: MailTrie): String = when (mail.origine) {
+fun raison(mail: MailTrie): String = when (mail.origine) {
     Origine.CONNU -> stringResource(R.string.raison_connu)
     Origine.TOUJOURS_GARDER -> stringResource(R.string.raison_toujours_garder)
     Origine.TOUJOURS_ECARTER -> stringResource(R.string.raison_toujours_ecarter)
@@ -106,10 +106,10 @@ private fun PastilleContour(texte: String) {
 }
 
 @Composable
-fun BoutonContour(texte: String, nom: String?, modifier: Modifier, onClick: () -> Unit) {
+fun BoutonContour(texte: String, nom: String?, modifier: Modifier, actif: Boolean = true, onClick: () -> Unit) {
     val c = Kit.couleurs
     OutlinedButton(
-        onClick = onClick,
+        onClick = onClick, enabled = actif,
         // Dix boutons « Garder » de suite ne diraient rien au lecteur d'écran : il ajoute l'expéditeur.
         modifier = modifier.heightIn(min = 48.dp).semantics { if (nom != null) contentDescription = "$texte, $nom" },
         shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, c.texteAttenue),

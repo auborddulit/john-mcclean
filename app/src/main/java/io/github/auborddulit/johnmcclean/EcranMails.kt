@@ -42,7 +42,7 @@ fun EcranMails(modele: MailsViewModel, groupe: Groupe, onRetour: () -> Unit) {
                     }
                     Aide(stringResource(aide), Modifier.padding(horizontal = 10.dp))
                 }
-                items(mails, key = { it.uid }) { mail -> CarteMail(mail, { modele.donnerAvis(mail, it) }) { options = mail } }
+                items(mails, key = { it.uid }) { mail -> CarteMail(mail, modele.rangement.seuil, { modele.donnerAvis(mail, it) }) { options = mail } }
             }
         }
     }

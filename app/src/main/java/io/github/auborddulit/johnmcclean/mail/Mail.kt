@@ -8,6 +8,8 @@ data class Mail(
     val objet: String,
     val recu: Long,
     val texte: String,
+    /** L'identifiant écrit dans le mail (Message-ID), ou vide : il le suit d'un dossier à l'autre. */
+    val messageId: String = "",
 ) {
     /** Jamais le contenu d'un mail dans un message technique ou un journal. */
     override fun toString() = "Mail(…)"

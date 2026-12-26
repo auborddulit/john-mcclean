@@ -60,9 +60,9 @@ internal class Envoyes(private val boite: Store, private val choisi: String?) {
         }
     }
 
-    private companion object {
-        val CHAMPS = listOf("To", "Cc", "Bcc")
-        val ADRESSE = Regex("""[^\s<>,;:"()\[\]]+@[^\s<>,;:"()\[\]]+""")
+    companion object {
+        private val CHAMPS = listOf("To", "Cc", "Bcc")
+        private val ADRESSE = Regex("""[^\s<>,;:"()\[\]]+@[^\s<>,;:"()\[\]]+""")
         val NOMS = setOf(
             "sent", "sent items", "sent messages", "sent mail", "envoyés", "envoyes", "éléments envoyés", "messages envoyés",
         )

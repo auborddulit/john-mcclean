@@ -12,6 +12,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import io.github.auborddulit.johnmcclean.mail.PanneRangement
 import io.github.auborddulit.johnmcclean.tri.PanneIa
 import io.github.auborddulit.kit.Aide
 import io.github.auborddulit.kit.Carte
@@ -48,6 +49,12 @@ fun textes(p: PanneIa): Pair<Int, Int> = when (p) {
     PanneIa.SANS_RESEAU -> R.string.ia_reseau to R.string.ia_reseau_texte
     PanneIa.DEMANDE_REFUSEE -> R.string.ia_demande to R.string.ia_demande_texte
     PanneIa.LIMITE_DU_JOUR -> R.string.ia_limite to R.string.ia_limite_texte
+}
+
+/** Le titre d'un rangement impossible, et quoi faire. */
+fun textes(p: PanneRangement): Pair<Int, Int> = when (p) {
+    PanneRangement.DOSSIER_INTROUVABLE -> R.string.pb_dossier to R.string.pb_dossier_texte
+    PanneRangement.REFUSE -> R.string.pb_rangement to R.string.pb_rangement_texte
 }
 
 /** Le titre d'un problème de connexion, et quoi faire. */

@@ -1,6 +1,7 @@
 package io.github.auborddulit.johnmcclean
 
 import android.Manifest
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -31,7 +32,20 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val preferences = Preferences(this)
-        setContent { AppJohnMcClean(preferences) }
+        if (savedInstanceState == null) versHistorique = intent.getBooleanExtra(HISTORIQUE, false)
+        setContent { AppJohnMcClean(preferences, versHistorique, { versHistorique = false }) }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        versHistorique = intent.getBooleanExtra(HISTORIQUE, false)
+    }
+
+    /** Vrai quand la notification du jour demande à voir l'historique. */
+    private var versHistorique by mutableStateOf(false)
+
+    companion object {
+        const val HISTORIQUE = "historique"
     }
 }
 
@@ -41,7 +55,8 @@ private enum class Ecran {
 
 @Composable
 private fun AppJohnMcClean(
-    preferences: Preferences, modele: CompteViewModel = viewModel(), mails: MailsViewModel = viewModel(), ia: IaViewModel = viewModel(),
+    preferences: Preferences, versHistorique: Boolean, onHistoriqueVu: () -> Unit,
+    modele: CompteViewModel = viewModel(), mails: MailsViewModel = viewModel(), ia: IaViewModel = viewModel(),
     passages: PassagesViewModel = viewModel(),
 ) {
     val contexte = LocalContext.current
@@ -71,6 +86,10 @@ private fun AppJohnMcClean(
     var accent by remember { mutableStateOf(preferences.accent) }
     // Les écrans ouverts, du premier au dernier : le retour enlève le dernier.
     var pile by rememberSaveable { mutableStateOf(listOf(Ecran.ACCUEIL)) }
+    var historique by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(versHistorique) {
+        if (versHistorique) { pile = listOf(Ecran.ACCUEIL); historique = true; onHistoriqueVu() }
+    }
     fun aller(ecran: Ecran) { pile = pile + ecran }
     fun retour() { if (pile.size > 1) pile = pile.dropLast(1) }
     fun compte() { modele.ouvrir(); aller(Ecran.COMPTE) }
@@ -82,6 +101,7 @@ private fun AppJohnMcClean(
             Ecran.ACCUEIL -> EcranAccueil(
                 modele = mails, connecte = connecte, iaActive = ia.active,
                 passages = passages, onPrevenir = ::prevenir,
+                historique = historique, onHistorique = { historique = it },
                 onReglages = { aller(Ecran.REGLAGES) }, onCompte = ::compte,
                 onGroupe = { aller(if (it == Groupe.GARDE) Ecran.GARDES else Ecran.ECARTES) },
             )
@@ -91,7 +111,7 @@ private fun AppJohnMcClean(
                 adresse = modele.adresse,
                 onCompte = ::compte,
                 ia = ia,
-                listes = mails.listes,
+                mails = mails,
                 passages = passages, onPrevenir = ::prevenir,
                 onCle = { ia.ouvrirCle(); aller(Ecran.CLE) },
                 onConsignes = { aller(Ecran.CONSIGNES) },

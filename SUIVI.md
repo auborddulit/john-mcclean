@@ -82,12 +82,11 @@ Choix techniques :
   téléphone. Modèles proposés : Haiku 5.5 (par défaut), Sonnet 5.6 et Opus 5.6.
 - Base Room 2.8.5 (Apache 2.0) pour le tri et les listes. Le contenu des mails y est chiffré ;
   seuls le numéro et la date du mail, et les listes d'expéditeurs, sont lisibles.
-- Certitude fixée à 0,9 pour l'instant : une offre moins sûre s'affiche « À vérifier ». Le
-  réglage arrivera avec le déplacement, à l'étape 6.
+- Une offre moins sûre que la certitude choisie s'affiche « À vérifier ».
 - Si le dossier Envoyés est introuvable, aucun inconnu ne part vers l'IA tant que
   l'utilisateur n'a pas montré le bon dossier (encadré ajouté, absent des maquettes).
 - « Effacer la clé » a été ajouté sous la clé API, comme « Oublier ce compte » (absent des maquettes).
-- « Garder », « Écarter » et les listes s'enregistrent dans l'app ; rien ne part vers la boîte.
+- En mode test, « Garder », « Écarter » et les listes s'enregistrent dans l'app ; rien ne part vers la boîte.
 - Passages : WorkManager 2.12.0 (Apache 2.0), sans service permanent. Après un échec, l'attente
   double à chaque fois, de 15 min à 5 h ; un passage réussi à la main remet le rythme normal.
 - Notification : deux alarmes d'Android sans autorisation spéciale, l'une à dix minutes près, l'autre
@@ -112,6 +111,22 @@ Choix techniques :
   elle demande s'il faut ranger les démarchages déjà repérés. « Annuler » remet le mail et propose
   « Toujours garder », sans l'ajouter d'office. La notification du jour dit combien de mails ont été
   rangés, même s'il n'y a rien à vérifier.
+  - Écrans validés (`maquettes/09-etape-6-*.png`). L'historique reste 3 mois. La certitude se règle de
+    70 à 99 %, avec un retour au réglage conseillé (90 %).
+  - Hors mode test, « Écarter » range tout de suite. « Toujours écarter » ne range pas les mails déjà
+    dans « Gardés », sauf celui qu'on a touché : c'est peut-être une facture.
+  - Ajoutés, absents des maquettes : « En attente » en haut de l'historique (mail pas encore déplacé),
+    l'encadré « Dossier de rangement introuvable » et « Relire la liste » des dossiers.
+- Déplacement : un mail à la fois, noté aussitôt dans l'historique. MOVE si le serveur le permet ; sinon
+  copie, vérification de la copie, puis retrait de l'original par son numéro. Jamais de nettoyage
+  général. Un serveur qui ne sait faire ni l'un ni l'autre garde l'original caché, marqué « supprimé ».
+- Après une coupure, l'app retrouve un mail déjà parti grâce à son identifiant (Message-ID). Au pire,
+  une copie en double dans le dossier de rangement, jamais un mail perdu.
+- Un mail que l'utilisateur remet lui-même dans sa boîte est reconnu et n'est plus déplacé.
+- « Annuler » marche aussi en mode test. Changer de boîte remet le mode test et vide l'historique.
+- Base Room en version 2 (historique) : la mise à jour garde le tri et les listes. À chaque nouvelle
+  version de la base, écrire la migration et son essai.
+- `RangementSurTelephoneTest` : à lancer à la main, comme les autres essais sur téléphone.
 
 ## Questions en attente
 - Étape 8, demandé par l'utilisateur le 2026-12-25 : envisager que l'app **envoie** elle-même la

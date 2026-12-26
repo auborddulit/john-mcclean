@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Anglais, langue par défaut. Le français est dans values-fr. -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="nom_app" translatable="false">John McClean</string>
     <!-- Le nom en deux parties : la première fine, la seconde en gras. L'espace compte. -->
     <string name="nom_debut" translatable="false">"John "</string>
@@ -10,7 +10,7 @@
     <string name="pied_de_version" translatable="false">John McClean %1$s · GPL-3.0</string>
 
     <string name="accueil_vide_titre">No mailbox yet</string>
-    <string name="accueil_vide_texte">Add your mailbox to get started. Nothing in it will be changed.</string>
+    <string name="accueil_vide_texte">Add your mailbox to get started. In test mode, nothing in it will be changed.</string>
     <string name="accueil_ajouter">Add my mailbox</string>
     <string name="section_boite">Mailbox</string>
     <string name="compte">Account</string>
@@ -36,7 +36,7 @@
     <string name="compte_reussite">Connected · account saved</string>
     <string name="compte_oublier">Forget this account</string>
     <string name="compte_oublier_question">Forget this account?</string>
-    <string name="compte_oublier_effet">Your address, your password and the list of emails will be erased from the phone. Your mailbox will not change.</string>
+    <string name="compte_oublier_effet">Your address, your password, the list of emails and the history will be erased from the phone. Emails already filed can no longer be put back in one tap. Your mailbox will not change.</string>
     <string name="compte_oublier_oui">Forget</string>
     <string name="compte_oublier_non">Cancel</string>
     <string name="compte_rien_enregistre">Nothing was saved.</string>
@@ -61,7 +61,7 @@
     <string name="pb_autre">Connection failed</string>
     <string name="pb_autre_texte">The server gave an unexpected answer. Try again in a few minutes.</string>
     <string name="a_propos_signature">Yippee-ki-yay, marketer!</string>
-    <string name="a_propos_envoi">It connects to your mailbox, on the server you set. If you add a Claude API key and agree, it also sends the sender, the subject and the start of the text of emails from unknown people to Claude (by Anthropic), to sort them. Sorting also runs while the app is closed. All of it goes over an encrypted connection. Nothing is sent anywhere else.</string>
+    <string name="a_propos_envoi">It connects to your mailbox, on the server you set. If you turn off test mode, it moves sales pitches to the folder you chose there. If you add a Claude API key and agree, it also sends the sender, the subject and the start of the text of emails from unknown people to Claude (by Anthropic), to sort them. Sorting also runs while the app is closed. All of it goes over an encrypted connection. Nothing is sent anywhere else.</string>
     <string name="a_propos_version">%1$s · What’s new</string>
 
     <string name="liste_en_cours">Reading your mail…</string>
@@ -82,7 +82,7 @@
     <string name="pas_tries_sans_cle">To sort them, add your Claude API key in the settings.</string>
     <string name="tri_en_cours">Sorting your mail · %1$d of %2$d</string>
     <string name="rien_a_trier_titre">Nothing to sort</string>
-    <string name="rien_a_trier_texte">Your latest emails are all filed below.</string>
+    <string name="rien_a_trier_texte">Your latest emails are all sorted.</string>
     <string name="gardes">Kept</string>
     <string name="ecartes">Set aside</string>
     <string name="gardes_aide">Did a sales email slip in here? Tap “Set aside”.</string>
@@ -202,7 +202,7 @@
     <string name="notif_oui">Yes</string>
     <string name="notif_non">No thanks</string>
     <string name="notif_jour">Daily notification</string>
-    <string name="notif_jour_aide">How many emails need sorting. Nothing on quiet days.</string>
+    <string name="notif_jour_aide">What needs sorting and what was filed. Nothing on quiet days.</string>
     <string name="notif_me_prevenir">Notify me</string>
     <string name="notif_heure">Time</string>
     <string name="notif_heure_titre">Notification time</string>
@@ -226,5 +226,72 @@
     <plurals name="notif_demarchages">
         <item quantity="one">%1$d sales pitch</item>
         <item quantity="other">%1$d sales pitches</item>
+    </plurals>
+    <string name="onglet_a_trier">To sort</string>
+    <string name="onglet_historique">History</string>
+    <string name="mode_test_aide">Shows the sorting without moving anything.</string>
+    <string name="dossier_rangement">Filing folder</string>
+    <string name="dossier_a_choisir">To choose</string>
+    <string name="dossier_aide">Where to file sales pitches, in your mailbox.</string>
+    <string name="dossier_lecture">Reading your folders…</string>
+    <string name="dossier_aucun">No folder to file into yet.</string>
+    <string name="dossier_note">Is a folder missing? Create it in your mail app, then come back here. Trash and spam are not offered: they often empty themselves.</string>
+    <string name="dossier_relire">Read the list again</string>
+    <string name="couper_question">Turn off test mode?</string>
+    <string name="couper_effet">The app will move sales pitches to “%1$s”, in your real mailbox.</string>
+    <string name="couper_seuil">Only if the AI is at least %1$d%% sure, or if the sender is in “Always set aside”</string>
+    <string name="couper_rien">Nothing is deleted, nothing is sent</string>
+    <string name="couper_annuler">Every move can be undone in “History”</string>
+    <string name="couper_oui">Turn off test mode</string>
+    <string name="couper_non">Stay in test mode</string>
+    <string name="certitude">Certainty to set aside</string>
+    <string name="certitude_aide">Below this, the email stays where it is and waits for you under “To check”.</string>
+    <string name="pour_cent">%1$d%%</string>
+    <string name="certitude_moins">Less careful</string>
+    <string name="certitude_prudent">Careful</string>
+    <string name="certitude_tres">Very careful</string>
+    <string name="certitude_bas">Files more emails</string>
+    <string name="certitude_haut">Makes fewer mistakes</string>
+    <string name="certitude_revenir">Go back to %1$d%%, the recommended setting</string>
+    <string name="certitude_note">Setting aside a real client is far worse than letting a sales pitch through.</string>
+    <string name="historique_vide_titre">No email moved</string>
+    <string name="historique_vide_test">In test mode, the app moves nothing.</string>
+    <string name="historique_vide_texte">Filed sales pitches will be here, with “Undo”.</string>
+    <string name="historique_attente">Waiting</string>
+    <string name="historique_attente_texte">Will be filed at the next analysis</string>
+    <string name="historique_remis">Put back in your inbox</string>
+    <string name="historique_retour">Putting it back…</string>
+    <string name="raison_par_toi">Set aside by you</string>
+    <string name="date_aujourdhui">Today</string>
+    <string name="date_hier_titre">Yesterday</string>
+    <string name="bandeau_range">Filed in “%1$s”</string>
+    <string name="bandeau_sera_range">Will be filed in “%1$s” at the next analysis</string>
+    <string name="bandeau_remis">Email put back</string>
+    <string name="bandeau_laisse">The email stays where it is</string>
+    <string name="bandeau_retour_connexion">No connection: the email is still in “%1$s”. Try again later.</string>
+    <string name="bandeau_retour_introuvable">The email is no longer in “%1$s”.</string>
+    <string name="bandeau_retour_refuse">The server refused: the email is still in “%1$s”.</string>
+    <string name="pb_dossier">Filing folder not found</string>
+    <string name="pb_dossier_texte">“%1$s” is no longer in your mailbox. Choose another folder, or create it again in your mail app.</string>
+    <string name="pb_rangement">Filing refused</string>
+    <string name="pb_rangement_texte">The server would not file emails in “%1$s”. Check that your mailbox is not full, or choose another folder.</string>
+    <string name="pb_rangement_intact">The emails concerned stay in your inbox.</string>
+    <string name="notif_toucher_verifier">Tap to check.</string>
+    <plurals name="couper_deja">
+        <item quantity="one">Also file %1$d sales pitch already spotted</item>
+        <item quantity="other">Also file the %1$d already spotted</item>
+    </plurals>
+    <!-- Jamais affiché pour zéro mail. -->
+    <plurals name="couper_deja_sinon" tools:ignore="ImpliedQuantity">
+        <item quantity="one">Otherwise, it stays where it is.</item>
+        <item quantity="other">Otherwise, they stay where they are.</item>
+    </plurals>
+    <plurals name="notif_verifier">
+        <item quantity="one">%1$d email to check</item>
+        <item quantity="other">%1$d emails to check</item>
+    </plurals>
+    <plurals name="notif_ranges">
+        <item quantity="one">%1$d sales pitch filed</item>
+        <item quantity="other">%1$d sales pitches filed</item>
     </plurals>
 </resources>
