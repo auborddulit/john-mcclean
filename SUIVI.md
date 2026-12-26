@@ -126,7 +126,8 @@ Choix techniques :
 - « Annuler » marche aussi en mode test. Changer de boîte remet le mode test et vide l'historique.
 - Base Room en version 2 (historique) : la mise à jour garde le tri et les listes. À chaque nouvelle
   version de la base, écrire la migration et son essai.
-- `RangementSurTelephoneTest` : à lancer à la main, comme les autres essais sur téléphone.
+- `RangementSurTelephoneTest` : à lancer à la main, comme les autres essais sur téléphone. Réussi sur
+  Android 11 le 2026-12-26, ainsi que l'aller-retour d'un mail contre un faux serveur.
 
 ## Questions en attente
 - Étape 8, demandé par l'utilisateur le 2026-12-25 : envisager que l'app **envoie** elle-même la

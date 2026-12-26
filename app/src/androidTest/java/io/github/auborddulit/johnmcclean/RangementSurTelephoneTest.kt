@@ -45,6 +45,7 @@ class RangementSurTelephoneTest {
         // Aucun serveur n'écoute sur ce port du téléphone.
         coffre.ecrire(CoffreFort.COMPTE, Compte("contact@exemple.fr", "contact", "127.0.0.1", 9, "x").versTexte())
         Trieur(contexte, stock, coffre, ReglagesTri(contexte)).verifierBoite()
+        ReglagesTri(contexte).noterPassage(1, 1, System.currentTimeMillis()) // la boîte a déjà été lue
         stock.ecrire(listOf(MailTrie(1, "Agence", "pub@agence.example", "Offre", System.currentTimeMillis(), "")))
         stock.noterDeplacement(1, System.currentTimeMillis(), "Pub", Issue.Arrive(5, 1, "<1@agence.example>"))
 
