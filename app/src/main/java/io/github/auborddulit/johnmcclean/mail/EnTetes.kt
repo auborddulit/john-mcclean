@@ -30,6 +30,9 @@ internal object EnTetes {
         return TexteDuMail.nettoyer(lu?.personal.orEmpty()).ifEmpty { adresse } to adresse
     }
 
+    /** L'identifiant d'un mail, ou vide s'il n'en a pas ou s'il est démesuré. */
+    fun identifiant(brut: String?): String = MimeUtility.unfold(brut.orEmpty()).trim().takeIf { it.length <= 500 }.orEmpty()
+
     /** Certains mails écrivent leurs accents sans les coder : la bibliothèque les lit alors de travers. */
     private fun enUtf8(texte: String): String {
         if (texte.all { it < '\u0080' } || texte.any { it > '\u00FF' }) return texte

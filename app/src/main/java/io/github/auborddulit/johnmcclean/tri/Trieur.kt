@@ -2,17 +2,24 @@ package io.github.auborddulit.johnmcclean.tri
 
 import android.content.Context
 import io.github.auborddulit.johnmcclean.R
+import io.github.auborddulit.johnmcclean.mail.ADeplacer
+import io.github.auborddulit.johnmcclean.mail.BilanRangement
 import io.github.auborddulit.johnmcclean.mail.CoffreFort
 import io.github.auborddulit.johnmcclean.mail.Compte
 import io.github.auborddulit.johnmcclean.mail.ConnexionImap
 import io.github.auborddulit.johnmcclean.mail.Demande
+import io.github.auborddulit.johnmcclean.mail.Dossiers
+import io.github.auborddulit.johnmcclean.mail.Issue
 import io.github.auborddulit.johnmcclean.mail.Lecture
 import io.github.auborddulit.johnmcclean.mail.Lien
+import io.github.auborddulit.johnmcclean.mail.Ordre
+import io.github.auborddulit.johnmcclean.mail.PanneRangement
 import io.github.auborddulit.johnmcclean.mail.Releve
 import io.github.auborddulit.johnmcclean.mail.ResultatConnexion
 import io.github.auborddulit.johnmcclean.mail.TexteDuMail
 import java.time.Instant
 import java.time.ZoneId
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -31,15 +38,19 @@ sealed interface Etape {
 data class Bilan(
     val connexion: ResultatConnexion? = null,
     val ia: PanneIa? = null,
+    val rangement: PanneRangement? = null,
     val dossiersPossibles: List<String> = emptyList(),
 ) {
     /** Un échec qui fait espacer les passages. La limite du jour et un mail refusé tout seul n'en sont pas. */
     val enPanne get() = connexion != null || (ia != null && ia != PanneIa.LIMITE_DU_JOUR && ia != PanneIa.DEMANDE_REFUSEE)
 }
 
+/** Ce que donne « Annuler ». */
+enum class Retour { REMIS, INTROUVABLE, SANS_CONNEXION, REFUSE }
+
 /**
- * Un passage : relever les nouveaux mails, puis trier ceux qui ne le sont pas encore. Rien n'est modifié
- * dans la boîte. Ordre de décision : les listes, les expéditeurs connus, puis l'IA.
+ * Un passage : relever les nouveaux mails, trier ceux qui ne le sont pas encore, puis, hors mode test, ranger
+ * les démarchages. Ordre de décision : les listes, les expéditeurs connus, puis l'IA.
  */
 class Trieur(
     private val contexte: Context,
@@ -47,6 +58,8 @@ class Trieur(
     private val coffre: CoffreFort,
     private val reglages: ReglagesTri,
     private val relever: (Compte, Demande) -> Lecture = ConnexionImap()::relever,
+    private val deplacer: (Compte, Ordre, (ADeplacer) -> Boolean, (ADeplacer, Issue) -> Unit) -> BilanRangement = ConnexionImap()::deplacer,
+    private val lister: (Compte) -> Dossiers = ConnexionImap()::dossiers,
     private val classer: (String, Modele, String, MailPourIa) -> ReponseIa = ClientClaude()::classer,
     private val maintenant: () -> Long = System::currentTimeMillis,
 ) {
@@ -54,7 +67,7 @@ class Trieur(
     fun verifierBoite() {
         val boite = boite(coffre.lire(CoffreFort.COMPTE)?.let(Compte::depuisTexte))
         if (boite != reglages.boite || stock.illisible()) {
-            stock.vider()
+            stock.toutVider()
             reglages.changerDeBoite(boite)
         }
     }
@@ -85,13 +98,14 @@ class Trieur(
                 ranger(lecture.releve)
                 val changee = { boiteChangee(compte, debut) }
                 val panne = if (changee()) null else trier(automatique, changee, etape)
-                Bilan(ia = panne, dossiersPossibles = lecture.releve.dossiersPossibles)
+                val rangement = if (changee()) BilanRangement() else rangerEnAttente(compte, debut)
+                Bilan(rangement.connexion, panne, rangement.panne, lecture.releve.dossiersPossibles)
             }
         }
         reglages.noterBilan(bilan, maintenant())
         // Après avoir tout écrit : si le compte change plus tard, c'est l'écran Compte qui effacera.
         if (boiteChangee(compte, debut)) {
-            stock.vider()
+            stock.toutVider()
             reglages.changerDeBoite(boite(coffre.lire(CoffreFort.COMPTE)?.let(Compte::depuisTexte)))
             return@withLock Bilan()
         }
@@ -110,20 +124,29 @@ class Trieur(
 
     private fun ranger(r: Releve) {
         // Le serveur a renuméroté ses mails : les anciens numéros ne veulent plus rien dire.
-        if (reglages.uidValidite != r.uidValidite) stock.vider()
-        val (juges, autres) = stock.mails().filter { it.uid in r.disparus }.partition { it.avis != null }
+        val anciens = if (reglages.uidValidite == r.uidValidite) emptyMap() else {
+            stock.mails().filter { it.messageId.isNotEmpty() }.associateBy { it.messageId }.also { stock.vider() }
+        }
+        // Un mail en attente a pu être déplacé juste avant une coupure : c'est le rangement qui dira où il est.
+        val (juges, autres) = stock.mails().filter { it.uid in r.disparus && !it.aRanger }.partition { it.avis != null }
         stock.effacer(autres.map { it.uid })
         juges.forEach { mail -> stock.modifier(mail.uid) { it.copy(parti = true) } }
         val connus = stock.mails().map { it.uid }.toSet()
-        val ranges = stock.ecrire(
-            r.mails.filter { it.uid !in connus }
-                .map { MailTrie(it.uid, it.nom, it.adresse, it.objet, it.recu, it.texte, lien = r.liens[it.adresse]) },
-        )
+        val deplaces = stock.deplacements().asReversed().filter { it.mail.messageId.isNotEmpty() }.associateBy { it.mail.messageId }
+        val nouveaux = r.mails.filter { it.uid !in connus }.map { mail ->
+            // Déplacé par l'app, et pourtant de retour : l'utilisateur l'a remis lui-même. On n'y touche plus.
+            deplaces[mail.messageId]?.mail?.copy(uid = mail.uid, avis = Avis.GARDER)
+                ?: anciens[mail.messageId]?.copy(uid = mail.uid, parti = false, aRanger = false)
+                ?: MailTrie(mail.uid, mail.nom, mail.adresse, mail.objet, mail.recu, mail.texte, r.liens[mail.adresse], messageId = mail.messageId)
+        }
+        val ranges = stock.ecrire(nouveaux)
         if (!ranges) return // ils seront relevés de nouveau au prochain passage
         stock.mails().filter { it.categorie == null && it.lien == null }.forEach { m ->
             r.liens[m.adresse]?.let { lien -> stock.modifier(m.uid) { it.copy(lien = lien) } }
         }
-        stock.effacer(stock.mails().drop(GARDES_AU_PLUS).filter { it.avis == null }.map { it.uid })
+        nouveaux.mapNotNull { deplaces[it.messageId] }.filterNot { it.remis }.forEach { stock.noterRetour(it.id, null, garderTrace = true) }
+        stock.oublierDeplacementsAvant(maintenant() - TROIS_MOIS)
+        stock.effacer(stock.mails().drop(GARDES_AU_PLUS).filter { it.avis == null && !it.aRanger }.map { it.uid })
         reglages.noterPassage(r.uidValidite, r.dernierUid, maintenant())
     }
 
@@ -131,7 +154,7 @@ class Trieur(
         val listes = stock.listes()
         val restants = stock.mails().filter { it.groupe == Groupe.PAS_TRIE && !it.parti }.filterNot { mail ->
             val decision = sansIa(mail, listes)
-            if (decision != null) stock.modifier(mail.uid) { if (it.categorie == null) decision(it) else it }
+            if (decision != null) stock.modifier(mail.uid) { if (it.categorie == null) aDeplacer(decision(it)) else it }
             decision != null
         }.filter { it.lien != null }
         val cle = coffre.lire(CoffreFort.CLE_API)
@@ -170,7 +193,89 @@ class Trieur(
 
     private fun decider(mail: MailTrie, categorie: Categorie, score: Double, raison: String) = stock.modifier(mail.uid) {
         if (it.categorie != null || it.avis != null) it
-        else it.copy(categorie = categorie, score = score, raison = raison, origine = Origine.IA).allege()
+        else it.copy(categorie = categorie, score = score, raison = raison, origine = Origine.IA).allege().let(::aDeplacer)
+    }
+
+    /** Hors mode test, un démarchage sûr part dans le dossier de rangement à la fin du passage. */
+    fun aDeplacer(mail: MailTrie): MailTrie =
+        if (!reglages.modeTest && mail.avis == null && mail.affichee(reglages.seuil) == Categorie.DEMARCHAGE) mail.copy(aRanger = true) else mail
+
+    /** Range tout de suite les mails en attente, sans relever les nouveaux. */
+    suspend fun rangerEnAttente(): BilanRangement = avecMaBoite(BilanRangement()) { compte, debut ->
+        rangerEnAttente(compte, debut).also { if (it.connexion == null) reglages.noterRangement(it.panne) }
+    }
+
+    private suspend fun rangerEnAttente(compte: Compte, debut: String?): BilanRangement {
+        val dossier = reglages.dossier?.chemin ?: return BilanRangement()
+        val validite = reglages.uidValidite ?: return BilanRangement()
+        val mails = stock.mails().filter { it.groupe == Groupe.EN_ATTENTE }.associateBy { ADeplacer(it.uid, it.messageId) }
+        if (reglages.modeTest || mails.isEmpty()) return BilanRangement()
+        val tache = currentCoroutineContext()[Job]
+        return deplacer(
+            compte, Ordre(RECEPTION, validite, dossier, mails.keys.toList()),
+            // L'utilisateur a pu changer d'avis, ou remettre le mode test, depuis le mail précédent.
+            { m -> tache?.isActive != false && !reglages.modeTest && !boiteChangee(compte, debut) && stock.mail(m.uid!!)?.groupe == Groupe.EN_ATTENTE },
+        ) { m, issue ->
+            when (issue) {
+                is Issue.Arrive -> stock.noterDeplacement(m.uid!!, maintenant(), dossier, issue)
+                Issue.Absent -> if (stock.mail(m.uid!!)?.avis == null) stock.effacer(listOf(m.uid)) else stock.modifier(m.uid) { it.copy(parti = true, aRanger = false) }
+            }
+        }
+    }
+
+    /**
+     * Remet un mail déplacé dans la boîte de réception. [etat] dit ce qu'il devient dans la liste. Permis même en
+     * mode test : chaque déplacement doit pouvoir s'annuler.
+     */
+    suspend fun remettre(id: Long, garderTrace: Boolean = true, etat: (MailTrie) -> MailTrie = { it.copy(avis = Avis.GARDER) }): Retour =
+        avecMaBoite(Retour.INTROUVABLE) { compte, _ ->
+            val d = stock.deplacement(id)?.takeUnless { it.remis } ?: return@avecMaBoite Retour.INTROUVABLE
+            var issue: Issue? = null
+            val bilan = deplacer(compte, Ordre(d.dossier, d.validite, RECEPTION, listOf(ADeplacer(d.uid, d.mail.messageId))), { true }) { _, i -> issue = i }
+            when (val i = issue) {
+                is Issue.Arrive -> {
+                    // Sans son nouveau numéro, le prochain passage le reconnaîtra à son identifiant.
+                    val uid = i.uid?.takeIf { i.validite == reglages.uidValidite }
+                    stock.noterRetour(id, uid?.let { etat(d.mail).copy(uid = it, aRanger = false, parti = false) }, garderTrace || uid == null)
+                    Retour.REMIS
+                }
+                Issue.Absent -> Retour.INTROUVABLE
+                null -> if (bilan.connexion != null) Retour.SANS_CONNEXION else Retour.REFUSE
+            }
+        }
+
+    /** Remet ces mails dans l'état donné, en les ramenant dans la boîte de réception s'ils ont été déplacés entre-temps. */
+    suspend fun defaire(avant: List<MailTrie>): Retour {
+        avant.forEach { m -> stock.modifier(m.uid) { m } }
+        // Un rangement en cours a pu partir avec l'un d'eux : attendre qu'il finisse avant de regarder.
+        UN_SEUL.withLock { }
+        val deplaces = stock.deplacements().filterNot { it.remis }
+        val retours = avant.mapNotNull { m ->
+            deplaces.firstOrNull { it.mail.uid == m.uid && it.mail.recu == m.recu }?.let { d -> remettre(d.id, garderTrace = false) { m } }
+        }
+        return retours.firstOrNull { it != Retour.REMIS } ?: Retour.REMIS
+    }
+
+    /** L'utilisateur coupe le mode test. [ranger] : les démarchages qu'il a déjà vus, s'il veut les ranger aussi. */
+    fun couperModeTest(ranger: List<MailTrie>) {
+        reglages.modeTest = false
+        ranger.forEach { mail -> stock.modifier(mail.uid) { if (it.avis == Avis.GARDER) it else it.copy(aRanger = true, annonce = true) } }
+    }
+
+    /** Plus rien ne part : ce qui attendait redevient une simple proposition. */
+    fun remettreModeTest() {
+        reglages.modeTest = true
+        stock.mails().filter { it.aRanger }.forEach { mail -> stock.modifier(mail.uid) { it.copy(aRanger = false) } }
+    }
+
+    fun dossiers(): Dossiers? = coffre.lire(CoffreFort.COMPTE)?.let(Compte::depuisTexte)?.let(lister)
+
+    /** Attend la fin du passage en cours, vérifie que la boîte est toujours la même, puis travaille. */
+    private suspend fun <T> avecMaBoite(sinon: T, travail: suspend (Compte, String?) -> T): T = UN_SEUL.withLock {
+        val debut = coffre.empreinte(CoffreFort.COMPTE)
+        val compte = coffre.lire(CoffreFort.COMPTE)?.let(Compte::depuisTexte) ?: return@withLock sinon
+        verifierBoite()
+        travail(compte, debut)
     }
 
     companion object {
@@ -179,6 +284,8 @@ class Trieur(
         private val TERMINES = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
         /** Prévient l'écran ouvert qu'un passage, peut-être automatique, vient de finir. */
         val termines: SharedFlow<Unit> = TERMINES
+        private const val RECEPTION = "INBOX"
+        private const val TROIS_MOIS = 90 * 24 * 3_600_000L
         private const val UN_JOUR = 24 * 3_600_000L
         private const val GARDES_AU_PLUS = 500
         private const val EXTRAIT = 300

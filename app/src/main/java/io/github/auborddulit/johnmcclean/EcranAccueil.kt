@@ -48,6 +48,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.auborddulit.johnmcclean.mail.PanneRangement
+import io.github.auborddulit.johnmcclean.tri.Categorie
 import io.github.auborddulit.johnmcclean.tri.Etape
 import io.github.auborddulit.johnmcclean.tri.Groupe
 import io.github.auborddulit.johnmcclean.tri.MailTrie
@@ -59,6 +61,7 @@ import io.github.auborddulit.kit.EnTeteAccueil
 import io.github.auborddulit.kit.Kit
 import io.github.auborddulit.kit.KitIcones
 import io.github.auborddulit.kit.LigneReglage
+import io.github.auborddulit.kit.Selecteur
 import io.github.auborddulit.kit.Separateur
 import io.github.auborddulit.kit.TitreSection
 import java.time.Instant
@@ -67,13 +70,13 @@ import java.time.ZoneId
 import kotlinx.coroutines.launch
 
 /**
- * L'accueil : sans boîte, il propose d'en ajouter une ; sinon, les mails à trier.
- * Maquettes : 04, 07-etape-4-a-*.png et 08-etape-5-*.png.
+ * L'accueil : sans boîte, il propose d'en ajouter une ; sinon, les mails à trier et l'historique.
+ * Maquettes : 04, 07-etape-4-a-*.png, 08-etape-5-*.png et 09-etape-6-a-*.png.
  */
 @Composable
 fun EcranAccueil(
     modele: MailsViewModel, connecte: Boolean, iaActive: Boolean, passages: PassagesViewModel, onPrevenir: (Boolean) -> Unit,
-    onReglages: () -> Unit, onCompte: () -> Unit, onGroupe: (Groupe) -> Unit,
+    historique: Boolean, onHistorique: (Boolean) -> Unit, onReglages: () -> Unit, onCompte: () -> Unit, onGroupe: (Groupe) -> Unit,
 ) {
     val mails = modele.mails
     val bilan = modele.bilan
@@ -82,12 +85,12 @@ fun EcranAccueil(
     var options by remember { mutableStateOf<MailTrie?>(null) }
     // Une panne s'affiche en haut de la liste : on y remonte, sinon elle passerait inaperçue.
     LaunchedEffect(bilan) {
-        if (bilan.connexion != null || bilan.ia != null || bilan.dossiersPossibles.isNotEmpty()) defilement.scrollToItem(0)
+        if (bilan.connexion != null || bilan.ia != null || bilan.rangement != null || bilan.dossiersPossibles.isNotEmpty()) defilement.scrollToItem(0)
     }
     Scaffold(
         snackbarHost = { BandeauAnnuler(modele) },
         floatingActionButton = {
-            if (connecte && mails != null) {
+            if (connecte && mails != null && !historique) {
                 val analyser = stringResource(R.string.analyser)
                 BoutonFlottant(
                     analyser,
@@ -106,6 +109,16 @@ fun EcranAccueil(
                 finNom = stringResource(R.string.nom_fin),
                 onReglages = onReglages,
             )
+            if (connecte && mails != null) {
+                val aTrier = mails.count { it.groupe == Groupe.A_TRIER }
+                Selecteur(
+                    listOf(
+                        false to if (aTrier == 0) stringResource(R.string.onglet_a_trier) else stringResource(R.string.section_a_trier, aTrier),
+                        true to stringResource(R.string.onglet_historique),
+                    ),
+                    historique, onHistorique, Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp),
+                )
+            }
             when {
                 !connecte -> AuCentre {
                     TitreEtTexte(stringResource(R.string.accueil_vide_titre), stringResource(R.string.accueil_vide_texte))
@@ -118,6 +131,7 @@ fun EcranAccueil(
                         color = Kit.couleurs.texteSecondaire, modifier = Modifier.padding(top = 12.dp),
                     )
                 }
+                historique && mails != null -> Historique(modele)
                 else -> Liste(modele, mails, iaActive, passages, onPrevenir, defilement, onCompte, onGroupe) { options = it }
             }
         }
@@ -141,7 +155,7 @@ private fun Liste(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item { ModeTest() }
+        if (modele.rangement.modeTest) item { ModeTest() }
         bilan.connexion?.let { raison ->
             item {
                 Encadre(raison.enProbleme(), stringResource(R.string.liste_intact)) {
@@ -159,6 +173,7 @@ private fun Liste(
                 }
             }
         }
+        bilan.rangement?.let { panne -> item { RangementImpossible(modele, panne) } }
         if (bilan.dossiersPossibles.isNotEmpty()) item { DossierEnvoyes(modele, bilan.dossiersPossibles) }
         if (bilan.ia != null && pasTries.isNotEmpty()) {
             item {
@@ -187,7 +202,11 @@ private fun Liste(
             item { Vide(R.string.liste_vide_titre, R.string.liste_vide_texte) }
             return@LazyColumn
         }
-        if (aTrier.isNotEmpty()) section(R.string.section_a_trier, aTrier, modele, onOptions)
+        if (aTrier.isNotEmpty()) {
+            // Hors mode test, il ne reste d'habitude que des mails à vérifier.
+            val seulementAVerifier = !modele.rangement.modeTest && aTrier.all { it.affichee(modele.rangement.seuil) == Categorie.A_VERIFIER }
+            section(if (seulementAVerifier) R.string.pastille_a_verifier else R.string.onglet_a_trier, aTrier, modele, onOptions)
+        }
         if (aTrier.isEmpty() && pasTries.isEmpty()) item { Vide(R.string.rien_a_trier_titre, R.string.rien_a_trier_texte) }
         if (pasTries.isNotEmpty()) {
             section(R.string.section_pas_tries, pasTries, modele, onOptions, if (iaActive) null else R.string.pas_tries_sans_cle)
@@ -198,11 +217,12 @@ private fun Liste(
                     stringResource(R.string.gardes), valeur = groupes[Groupe.GARDE].orEmpty().size.toString(),
                     onClick = { onGroupe(Groupe.GARDE) },
                 )
-                Separateur()
-                LigneReglage(
-                    stringResource(R.string.ecartes), valeur = groupes[Groupe.ECARTE].orEmpty().size.toString(),
-                    onClick = { onGroupe(Groupe.ECARTE) },
-                )
+                // Hors mode test, les mails écartés sont dans l'historique ; il ne reste que ceux d'avant.
+                val ecartes = groupes[Groupe.ECARTE].orEmpty().size
+                if (modele.rangement.modeTest || ecartes > 0) {
+                    Separateur()
+                    LigneReglage(stringResource(R.string.ecartes), valeur = ecartes.toString(), onClick = { onGroupe(Groupe.ECARTE) })
+                }
             }
         }
         item { Aide(analyseLe(modele.dernierPassage), Modifier.padding(start = 10.dp, top = 8.dp)) }
@@ -218,7 +238,7 @@ private fun LazyListScope.section(
             if (aide != null) Aide(stringResource(aide), Modifier.padding(horizontal = 10.dp))
         }
     }
-    items(mails, key = { it.uid }) { mail -> CarteMail(mail, { modele.donnerAvis(mail, it) }) { onOptions(mail) } }
+    items(mails, key = { it.uid }) { mail -> CarteMail(mail, modele.rangement.seuil, { modele.donnerAvis(mail, it) }) { onOptions(mail) } }
 }
 
 @Composable
@@ -234,6 +254,19 @@ private fun ModeTest() {
             Text(stringResource(R.string.mode_test_texte), style = MaterialTheme.typography.bodyMedium, color = c.texteAccentDoux)
         }
     }
+}
+
+/** Le dossier de rangement a disparu, ou le serveur refuse d'y mettre des mails. */
+@Composable
+private fun RangementImpossible(modele: MailsViewModel, panne: PanneRangement) {
+    var ouvert by rememberSaveable { mutableStateOf(false) }
+    val (titre, conseil) = textes(panne)
+    Encadre(stringResource(titre), stringResource(conseil, modele.rangement.dossier?.nom.orEmpty()), stringResource(R.string.pb_rangement_intact)) {
+        TextButton(onClick = { ouvert = true }, contentPadding = PaddingValues()) {
+            Text(stringResource(R.string.envoyes_choisir), color = Kit.couleurs.accent)
+        }
+    }
+    if (ouvert) PanneauDossier(modele, { ouvert = false })
 }
 
 /** Si le serveur ne dit pas où sont les mails envoyés, l'utilisateur montre le dossier. */
@@ -263,7 +296,7 @@ private fun analyseLe(quand: Long): String {
 }
 
 @Composable
-private fun Vide(titre: Int, texte: Int) {
+fun Vide(titre: Int, texte: Int) {
     Column(Modifier.fillMaxWidth().padding(vertical = 40.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
         TitreEtTexte(stringResource(titre), stringResource(texte))
     }

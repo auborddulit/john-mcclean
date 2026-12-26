@@ -1,15 +1,25 @@
 package io.github.auborddulit.johnmcclean
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasText
+import io.github.auborddulit.johnmcclean.mail.BilanRangement
+import io.github.auborddulit.johnmcclean.mail.Dossier
+import io.github.auborddulit.johnmcclean.mail.Dossiers
+import io.github.auborddulit.johnmcclean.mail.Issue
 import io.github.auborddulit.johnmcclean.mail.Lecture
+import io.github.auborddulit.johnmcclean.mail.PanneRangement
 import io.github.auborddulit.johnmcclean.mail.ResultatConnexion
 import io.github.auborddulit.johnmcclean.passage.ReglagesPassages
 import io.github.auborddulit.johnmcclean.tri.Categorie
@@ -37,6 +47,7 @@ class EcranAccueilTest {
     private var programmations = 0
     private val passages by lazy { PassagesViewModel(e.app, ReglagesPassages(e.app), {}, { programmations++ }, Dispatchers.Unconfined) }
     private var ouvert: Groupe? = null
+    private var historique by mutableStateOf(false)
 
     @After fun fermer() = e.fermer()
 
@@ -44,7 +55,7 @@ class EcranAccueilTest {
         val modele = e.modele()
         modele.ouverture()
         regle.setContent {
-            KitTheme { EcranAccueil(modele, connecte = true, iaActive, passages, passages::choisirPrevenir, onReglages = {}, onCompte = { comptes++ }, onGroupe = { ouvert = it }) }
+            KitTheme { EcranAccueil(modele, connecte = true, iaActive, passages, passages::choisirPrevenir, historique, { historique = it }, onReglages = {}, onCompte = { comptes++ }, onGroupe = { ouvert = it }) }
         }
         return modele
     }
@@ -136,5 +147,75 @@ class EcranAccueilTest {
         regle.waitForIdle()
         assertEquals("Mes courriers", e.reglages.dossierEnvoyes)
         regle.onNodeWithText("Choisir le dossier").assertDoesNotExist()
+    }
+
+    @Test
+    fun `ecarter pour de vrai, puis annuler dans l'historique`() {
+        e.activerIa()
+        e.ia = { ReponseIa.Classe(Categorie.A_VERIFIER, 0.6, "Demande peu claire") }
+        e.lecture = { e.releve(e.mail(1, "claire@exemple.com"), e.mail(2, "julie@exemple.org")) }
+        e.trieur.verifierBoite()
+        e.couperModeTest()
+        ouvrir()
+        regle.onNodeWithText("Mode test").assertDoesNotExist()
+        regle.onNodeWithContentDescription("Écarter, claire").performClick()
+        regle.onNodeWithText("Rangé dans", substring = true).assertIsDisplayed()
+
+        regle.onNodeWithText("Historique").performClick()
+        regle.onNodeWithText("Aujourd'hui").assertIsDisplayed()
+        regle.onNodeWithText("Écarté par toi").assertIsDisplayed()
+        regle.onNodeWithContentDescription("Analyser").assertDoesNotExist()
+        regle.onNodeWithContentDescription("Annuler, claire").performClick()
+        regle.onNodeWithText("Mail remis").assertIsDisplayed()
+        regle.onNodeWithText("Remis dans ta boîte de réception").assertIsDisplayed()
+        regle.onNodeWithContentDescription("Annuler, claire").assertDoesNotExist()
+        regle.onNodeWithText("Toujours garder").performClick()
+        assertEquals(listOf("claire@exemple.com"), e.stock.listes().expediteurs.map { it.valeur })
+    }
+
+    @Test
+    fun `un dossier disparu se voit, et se remplace depuis l'accueil`() {
+        e.activerIa()
+        e.lecture = { e.releve(e.mail(1, "julie@agence.example")) }
+        e.trieur.verifierBoite()
+        e.couperModeTest()
+        e.issue = { null }
+        e.bilanRangement = BilanRangement(PanneRangement.DOSSIER_INTROUVABLE)
+        e.dossiers = Dossiers.Lus(listOf(Dossier("INBOX.Nouveau", "Nouveau")))
+        ouvrir()
+        regle.onNodeWithText("Dossier de rangement introuvable").assertIsDisplayed()
+        regle.onNodeWithText("Choisir le dossier").performClick()
+        e.issue = { Issue.Arrive(5, 1, it.messageId) }
+        e.bilanRangement = BilanRangement()
+        regle.onNodeWithText("Nouveau").performClick()
+        regle.onNodeWithText("Dossier de rangement introuvable").assertDoesNotExist()
+        assertEquals("INBOX.Nouveau", e.stock.deplacements().single().dossier)
+    }
+
+    @Test
+    fun `couper le mode test, dire oui aux mails deja reperes`() {
+        e.activerIa()
+        e.lecture = { e.releve(e.mail(1, "julie@agence.example"), e.mail(2, "paul@agence.example")) }
+        val modele = e.modele().apply { ouverture(); choisirDossier(Essais.PUB) }
+        regle.setContent { KitTheme { PanneauModeTest(modele) {} } }
+        regle.onNodeWithText("Rien n'est supprimé, rien n'est envoyé").assertIsDisplayed()
+        regle.onNodeWithText("Ranger aussi les 2 déjà repérés").performClick()
+        assertEquals(true, e.reglages.modeTest)
+        regle.onNodeWithText("Couper le mode test").performClick()
+        regle.waitForIdle()
+        assertEquals(false, e.reglages.modeTest)
+        assertEquals(2, e.stock.deplacements().size)
+    }
+
+    @Test
+    fun `la certitude se regle au doigt, et revient au reglage conseille`() {
+        val modele = e.modele()
+        regle.setContent { KitTheme { PanneauCertitude(modele) {} } }
+        regle.onNodeWithText("Prudent").assertIsDisplayed()
+        regle.onNodeWithContentDescription("Certitude pour écarter").performSemanticsAction(SemanticsActions.SetProgress) { it(97f) }
+        regle.onNodeWithText("Très prudent").assertIsDisplayed()
+        assertEquals(97, e.reglages.seuil)
+        regle.onNodeWithText("Revenir à", substring = true).performClick()
+        assertEquals(90, e.reglages.seuil)
     }
 }

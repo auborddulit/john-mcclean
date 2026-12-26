@@ -74,6 +74,7 @@ class SurTelephoneTest {
         assertEquals("Mairie de Vélizy", mail.nom)
         assertEquals("Réunion publique", mail.objet)
         assertEquals("Vous êtes invité", mail.texte)
+        assertEquals("<7@exemple.com>", mail.messageId)
         assertTrue(mail.recu > 0)
         // Le dossier des envoyés est trouvé par son rôle, même si son nom ne dit rien, et seulement lu.
         assertEquals(mapOf("mairie@exemple.com" to Lien.ECRIT), lecture.releve.liens)
@@ -196,12 +197,12 @@ class SurTelephoneTest {
                 dire("* 1 FETCH (BODY[HEADER.FIELDS (To)] {${enTetes.length}}\r\n$enTetes)")
             } else if ("BODY.PEEK[HEADER" in ligne) {
                 val enTetes = "From: =?ISO-8859-1?Q?Mairie_de_V=E9lizy?= <mairie@exemple.com>\r\n" +
-                    "Subject: =?UTF-8?B?UsOpdW5pb24gcHVibGlxdWU=?=\r\n\r\n"
+                    "Subject: =?UTF-8?B?UsOpdW5pb24gcHVibGlxdWU=?=\r\nMessage-ID: <7@exemple.com>\r\n\r\n"
                 val partie = { type: String -> "(\"text\" \"$type\" (\"charset\" \"iso-8859-1\") NIL NIL \"quoted-printable\" ${TEXTE.length} 1)" }
                 dire(
                     "* 1 FETCH (UID 7 INTERNALDATE \"25-Dec-2026 10:00:00 +0000\" " +
                         "BODYSTRUCTURE (${partie("html")}${partie("plain")} \"alternative\" (\"boundary\" \"b\") NIL NIL) " +
-                        "BODY[HEADER.FIELDS (From Subject Date)] {${enTetes.length}}\r\n$enTetes)",
+                        "BODY[HEADER.FIELDS (From Subject Date Message-ID)] {${enTetes.length}}\r\n$enTetes)",
                 )
             } else if ("BODY.PEEK[2]" in ligne) {
                 dire("* 1 FETCH (BODY[2]<0> {${TEXTE.length}}\r\n$TEXTE)")

@@ -4,6 +4,8 @@ import android.Manifest
 import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationManager
+import io.github.auborddulit.johnmcclean.mail.BilanRangement
+import io.github.auborddulit.johnmcclean.mail.PanneRangement
 import io.github.auborddulit.johnmcclean.mail.Lecture
 import io.github.auborddulit.johnmcclean.mail.ResultatConnexion
 import io.github.auborddulit.johnmcclean.tri.Avis
@@ -187,4 +189,46 @@ class RappelTest {
         rappel.verifier()
         assertEquals("1 nouveau mail à trier | 1 démarchage", lue())
     }
+
+    @Test
+    fun `hors mode test, elle dit combien ont ete ranges, une seule fois`() {
+        e.trieur.verifierBoite()
+        e.couperModeTest()
+        rappel.programmer()
+        e.lecture = { e.releve(e.mail(1, "a@agence.example"), e.mail(2, "b@agence.example"), e.mail(3, "claire@exemple.com")) }
+        passer()
+        horloge(25, 18)
+        rappel.verifier()
+        assertEquals(false, versHistorique())
+        assertEquals("1 mail à vérifier | 2 démarchages rangés", lue())
+
+        horloge(28, 10)
+        e.lecture = { e.releve(e.mail(4, "c@agence.example")) }
+        passer()
+        horloge(28, 18)
+        rappel.verifier()
+        assertEquals(true, versHistorique())
+        assertEquals("1 démarchage rangé | Touche pour vérifier.", lue())
+        horloge(29, 18)
+        rappel.verifier()
+        assertNull(lue())
+    }
+
+    @Test
+    fun `un dossier de rangement disparu arrete le tri et se dit`() {
+        e.trieur.verifierBoite()
+        e.couperModeTest()
+        rappel.programmer()
+        e.lecture = { e.releve(e.mail(1, "a@agence.example")) }
+        e.issue = { null }
+        e.bilanRangement = BilanRangement(PanneRangement.DOSSIER_INTROUVABLE)
+        passer()
+        horloge(25, 18)
+        rappel.verifier()
+        assertTrue(lue()!!.startsWith("Le tri est arrêté | Dossier de rangement introuvable"))
+    }
+
+    /** Vrai si toucher la notification ouvre l'historique. */
+    private fun versHistorique() = shadowOf(notifications.activeNotifications.single().notification.contentIntent)
+        .savedIntent.getBooleanExtra(io.github.auborddulit.johnmcclean.MainActivity.HISTORIQUE, false)
 }

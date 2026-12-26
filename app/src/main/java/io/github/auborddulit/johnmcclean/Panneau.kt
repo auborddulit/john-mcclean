@@ -70,26 +70,31 @@ fun Feuille(
 /** Une liste de choix. Toucher une ligne referme le panneau, puis fait l'action. */
 @Composable
 fun Panneau(titre: String, sousTitre: String?, choix: List<Choix>, note: String?, onFermer: () -> Unit) {
-    val c = Kit.couleurs
     Feuille(titre, sousTitre, onFermer) { refermer ->
         Column(Modifier.padding(top = 8.dp)) {
             choix.forEachIndexed { i, ligne ->
                 if (i > 0) Separateur()
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                        .clickable(role = if (ligne.choisi == null) Role.Button else Role.RadioButton) { refermer(ligne.onClick) }
-                        .semantics { if (ligne.choisi != null) selected = ligne.choisi }
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(ligne.titre, style = MaterialTheme.typography.bodyLarge, color = c.texte)
-                        if (ligne.sousTitre != null) Aide(ligne.sousTitre)
-                    }
-                    if (ligne.choisi == true) Icon(KitIcones.Fait, null, Modifier.padding(start = 12.dp).size(22.dp), tint = c.accent)
-                }
+                LigneDeChoix(ligne) { refermer(ligne.onClick) }
             }
         }
         if (note != null) Aide(note, Modifier.padding(horizontal = 16.dp).padding(top = 12.dp))
+    }
+}
+
+@Composable
+fun LigneDeChoix(ligne: Choix, onClick: () -> Unit) {
+    val c = Kit.couleurs
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp)
+            .clickable(role = if (ligne.choisi == null) Role.Button else Role.RadioButton, onClick = onClick)
+            .semantics { if (ligne.choisi != null) selected = ligne.choisi }
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(ligne.titre, style = MaterialTheme.typography.bodyLarge, color = c.texte)
+            if (ligne.sousTitre != null) Aide(ligne.sousTitre)
+        }
+        if (ligne.choisi == true) Icon(KitIcones.Fait, null, Modifier.padding(start = 12.dp).size(22.dp), tint = c.accent)
     }
 }

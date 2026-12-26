@@ -26,16 +26,16 @@ fun Bandeau(etat: SnackbarHostState) {
     }
 }
 
-/** Dit ce qui vient de changer et propose « Annuler ». */
+/** Dit ce qui vient de changer et propose « Annuler », ou une suite. */
 @Composable
 fun BandeauAnnuler(modele: MailsViewModel) {
     val etat = remember { SnackbarHostState() }
     val annonce = modele.annulation
-    val texte = annonce?.let { stringResource(it.message) }
-    val annuler = stringResource(R.string.bandeau_annuler)
+    val texte = annonce?.let { stringResource(it.message, it.nom) }
+    val bouton = annonce?.bouton?.let { stringResource(it) }
     LaunchedEffect(annonce) {
         if (annonce != null && texte != null) {
-            if (etat.showSnackbar(texte, annuler, duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) annonce.defaire()
+            if (etat.showSnackbar(texte, bouton, duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) annonce.defaire()
             modele.bandeauVu(annonce)
         }
     }

@@ -19,13 +19,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.auborddulit.johnmcclean.passage.Frequence
-import io.github.auborddulit.johnmcclean.tri.Listes
 import io.github.auborddulit.johnmcclean.tri.Modele
 import io.github.auborddulit.kit.Accent
 import io.github.auborddulit.kit.Aide
 import io.github.auborddulit.kit.Carte
 import io.github.auborddulit.kit.EnTeteSecondaire
 import io.github.auborddulit.kit.Kit
+import io.github.auborddulit.kit.LigneInterrupteur
 import io.github.auborddulit.kit.LigneReglage
 import io.github.auborddulit.kit.ModeTheme
 import io.github.auborddulit.kit.PiedDeVersion
@@ -41,7 +41,7 @@ fun EcranReglages(
     adresse: String?,
     onCompte: () -> Unit,
     ia: IaViewModel,
-    listes: Listes,
+    mails: MailsViewModel,
     passages: PassagesViewModel,
     onPrevenir: (Boolean) -> Unit,
     onCle: () -> Unit,
@@ -64,6 +64,13 @@ fun EcranReglages(
                     LigneValeur(
                         stringResource(R.string.compte), adresse ?: stringResource(R.string.compte_a_ajouter), onClick = onCompte,
                     )
+                    if (adresse != null) {
+                        Separateur()
+                        LigneValeur(
+                            stringResource(R.string.dossier_rangement), mails.rangement.dossier?.nom ?: stringResource(R.string.dossier_a_choisir),
+                            onClick = { panneau = Panneaux.DOSSIER },
+                        )
+                    }
                 }
                 TitreSection(stringResource(R.string.section_ia))
                 Carte(interieur = PaddingValues(0.dp), espacement = 0.dp) {
@@ -87,6 +94,17 @@ fun EcranReglages(
                 }
                 TitreSection(stringResource(R.string.section_tri))
                 Carte(interieur = PaddingValues(0.dp), espacement = 0.dp) {
+                    if (adresse != null) {
+                        LigneInterrupteur(
+                            stringResource(R.string.mode_test), mails.rangement.modeTest,
+                            { test ->
+                                if (test) mails.remettreModeTest()
+                                else panneau = if (mails.rangement.dossier == null) Panneaux.DOSSIER_PUIS_MODE_TEST else Panneaux.MODE_TEST
+                            },
+                            Modifier.padding(vertical = 4.dp), stringResource(R.string.mode_test_aide),
+                        )
+                        Separateur()
+                    }
                     Column(Modifier.padding(16.dp), Arrangement.spacedBy(10.dp)) {
                         Text(stringResource(R.string.frequence), style = MaterialTheme.typography.bodyLarge, color = Kit.couleurs.texte)
                         Selecteur(
@@ -102,7 +120,12 @@ fun EcranReglages(
                     Separateur()
                     LigneValeur(stringResource(R.string.notif_jour), etatNotification(passages), onClick = { panneau = Panneaux.NOTIFICATION })
                     Separateur()
-                    val (gardes, ecartes) = listes.expediteurs.partition { it.garder }
+                    LigneValeur(
+                        stringResource(R.string.certitude), stringResource(R.string.pour_cent, mails.rangement.seuil),
+                        onClick = { panneau = Panneaux.CERTITUDE },
+                    )
+                    Separateur()
+                    val (gardes, ecartes) = mails.listes.expediteurs.partition { it.garder }
                     LigneValeur(stringResource(R.string.toujours_garder), gardes.size.toString(), onClick = { onListe(true) })
                     Separateur()
                     LigneValeur(stringResource(R.string.toujours_ecarter), ecartes.size.toString(), onClick = { onListe(false) })
@@ -135,8 +158,12 @@ fun EcranReglages(
             null,
         ) { panneau = null }
         Panneaux.NOTIFICATION -> PanneauNotification(passages, onPrevenir) { panneau = null }
+        Panneaux.DOSSIER -> PanneauDossier(mails, { panneau = null })
+        Panneaux.DOSSIER_PUIS_MODE_TEST -> PanneauDossier(mails, { panneau = null }) { panneau = Panneaux.MODE_TEST }
+        Panneaux.MODE_TEST -> PanneauModeTest(mails) { panneau = null }
+        Panneaux.CERTITUDE -> PanneauCertitude(mails) { panneau = null }
         null -> Unit
     }
 }
 
-private enum class Panneaux { MODELE, LIMITE, NOTIFICATION }
+private enum class Panneaux { MODELE, LIMITE, NOTIFICATION, DOSSIER, DOSSIER_PUIS_MODE_TEST, MODE_TEST, CERTITUDE }

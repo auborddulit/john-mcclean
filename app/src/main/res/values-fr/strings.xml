@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
 
     <string name="accueil_vide_titre">Aucune boîte mail</string>
-    <string name="accueil_vide_texte">Ajoute ta boîte pour commencer. Rien n\'y sera modifié.</string>
+    <string name="accueil_vide_texte">Ajoute ta boîte pour commencer. En mode test, rien n\'y sera modifié.</string>
     <string name="accueil_ajouter">Ajouter ma boîte mail</string>
     <string name="section_boite">Boîte mail</string>
     <string name="compte">Compte</string>
@@ -28,7 +28,7 @@
     <string name="compte_reussite">Connexion réussie · compte enregistré</string>
     <string name="compte_oublier">Oublier ce compte</string>
     <string name="compte_oublier_question">Oublier ce compte\u00A0?</string>
-    <string name="compte_oublier_effet">L\'adresse, le mot de passe et la liste des mails seront effacés du téléphone. Ta boîte mail ne change pas.</string>
+    <string name="compte_oublier_effet">L\'adresse, le mot de passe, la liste des mails et l\'historique seront effacés du téléphone. Les mails déjà rangés ne pourront plus être remis d\'une touche. Ta boîte mail ne change pas.</string>
     <string name="compte_oublier_oui">Oublier</string>
     <string name="compte_oublier_non">Annuler</string>
     <string name="compte_rien_enregistre">Rien n\'a été enregistré.</string>
@@ -53,7 +53,7 @@
     <string name="pb_autre">La connexion a échoué</string>
     <string name="pb_autre_texte">Le serveur a donné une réponse inattendue. Réessaie dans quelques minutes.</string>
     <string name="a_propos_signature">Yippee-ki-yay, démarcheur\u00A0!</string>
-    <string name="a_propos_envoi">Elle se connecte à ta boîte mail, sur le serveur que tu as réglé. Si tu ajoutes une clé API Claude et donnes ton accord, elle envoie aussi à Claude (société Anthropic) l\'expéditeur, l\'objet et le début du texte des mails d\'inconnus, pour les trier. Le tri se fait aussi quand l\'app est fermée, toujours par une liaison chiffrée. Rien n\'est envoyé ailleurs.</string>
+    <string name="a_propos_envoi">Elle se connecte à ta boîte mail, sur le serveur que tu as réglé. Si tu coupes le mode test, elle y déplace les démarchages dans le dossier que tu as choisi. Si tu ajoutes une clé API Claude et donnes ton accord, elle envoie aussi à Claude (société Anthropic) l\'expéditeur, l\'objet et le début du texte des mails d\'inconnus, pour les trier. Le tri se fait aussi quand l\'app est fermée, toujours par une liaison chiffrée. Rien n\'est envoyé ailleurs.</string>
     <string name="a_propos_version">%1$s · Quoi de neuf</string>
 
     <string name="liste_en_cours">Lecture de tes mails…</string>
@@ -74,7 +74,7 @@
     <string name="pas_tries_sans_cle">Pour les trier, ajoute ta clé API Claude dans les réglages.</string>
     <string name="tri_en_cours">Tri de tes mails · %1$d sur %2$d</string>
     <string name="rien_a_trier_titre">Rien à trier</string>
-    <string name="rien_a_trier_texte">Tes derniers mails sont tous rangés ci-dessous.</string>
+    <string name="rien_a_trier_texte">Tes derniers mails sont tous triés.</string>
     <string name="gardes">Gardés</string>
     <string name="ecartes">Écartés</string>
     <string name="gardes_aide">Un démarchage s\'est glissé ici\u00A0? Touche «\u00A0Écarter\u00A0».</string>
@@ -195,7 +195,7 @@
     <string name="notif_oui">Oui</string>
     <string name="notif_non">Non merci</string>
     <string name="notif_jour">Notification du jour</string>
-    <string name="notif_jour_aide">Combien de mails sont à trier. Rien les jours calmes.</string>
+    <string name="notif_jour_aide">Ce qui est à trier et ce qui a été rangé. Rien les jours calmes.</string>
     <string name="notif_me_prevenir">Me prévenir</string>
     <string name="notif_heure">Heure</string>
     <string name="notif_heure_titre">Heure de la notification</string>
@@ -221,5 +221,76 @@
         <item quantity="one">%1$d démarchage</item>
         <item quantity="many">%1$d démarchages</item>
         <item quantity="other">%1$d démarchages</item>
+    </plurals>
+    <string name="onglet_a_trier">À trier</string>
+    <string name="onglet_historique">Historique</string>
+    <string name="mode_test_aide">Montre le tri sans rien déplacer.</string>
+    <string name="dossier_rangement">Dossier de rangement</string>
+    <string name="dossier_a_choisir">À choisir</string>
+    <string name="dossier_aide">Où ranger les démarchages, dans ta boîte mail.</string>
+    <string name="dossier_lecture">Lecture de tes dossiers…</string>
+    <string name="dossier_aucun">Aucun dossier où ranger pour l\'instant.</string>
+    <string name="dossier_note">Il manque un dossier\u00A0? Crée-le dans ta messagerie, puis reviens ici. La corbeille et les indésirables ne sont pas proposés\u00A0: ils se vident souvent tout seuls.</string>
+    <string name="dossier_relire">Relire la liste</string>
+    <string name="couper_question">Couper le mode test\u00A0?</string>
+    <string name="couper_effet">L\'app déplacera les démarchages dans «\u00A0%1$s\u00A0», dans ta vraie boîte mail.</string>
+    <string name="couper_seuil">Seulement si l\'IA est sûre à %1$d\u00A0%% ou plus, ou si l\'expéditeur est dans «\u00A0Toujours écarter\u00A0»</string>
+    <string name="couper_rien">Rien n\'est supprimé, rien n\'est envoyé</string>
+    <string name="couper_annuler">Chaque déplacement s\'annule dans «\u00A0Historique\u00A0»</string>
+    <string name="couper_oui">Couper le mode test</string>
+    <string name="couper_non">Rester en mode test</string>
+    <string name="certitude">Certitude pour écarter</string>
+    <string name="certitude_aide">En dessous, le mail reste en place et t\'attend dans «\u00A0À vérifier\u00A0».</string>
+    <string name="pour_cent">%1$d\u00A0%%</string>
+    <string name="certitude_moins">Moins prudent</string>
+    <string name="certitude_prudent">Prudent</string>
+    <string name="certitude_tres">Très prudent</string>
+    <string name="certitude_bas">Range plus de mails</string>
+    <string name="certitude_haut">Se trompe moins</string>
+    <string name="certitude_revenir">Revenir à %1$d\u00A0%%, le réglage conseillé</string>
+    <string name="certitude_note">Écarter un vrai client est bien plus grave que laisser passer un démarchage.</string>
+    <string name="historique_vide_titre">Aucun mail déplacé</string>
+    <string name="historique_vide_test">En mode test, l\'app ne déplace rien.</string>
+    <string name="historique_vide_texte">Les démarchages rangés seront ici, avec «\u00A0Annuler\u00A0».</string>
+    <string name="historique_attente">En attente</string>
+    <string name="historique_attente_texte">Sera rangé à la prochaine analyse</string>
+    <string name="historique_remis">Remis dans ta boîte de réception</string>
+    <string name="historique_retour">Retour en cours…</string>
+    <string name="raison_par_toi">Écarté par toi</string>
+    <string name="date_aujourdhui">Aujourd\'hui</string>
+    <string name="date_hier_titre">Hier</string>
+    <string name="bandeau_range">Rangé dans «\u00A0%1$s\u00A0»</string>
+    <string name="bandeau_sera_range">Sera rangé dans «\u00A0%1$s\u00A0» à la prochaine analyse</string>
+    <string name="bandeau_remis">Mail remis</string>
+    <string name="bandeau_laisse">Le mail reste en place</string>
+    <string name="bandeau_retour_connexion">Pas de connexion\u00A0: le mail est encore dans «\u00A0%1$s\u00A0». Réessaie plus tard.</string>
+    <string name="bandeau_retour_introuvable">Le mail n\'est plus dans «\u00A0%1$s\u00A0».</string>
+    <string name="bandeau_retour_refuse">Le serveur a refusé\u00A0: le mail est encore dans «\u00A0%1$s\u00A0».</string>
+    <string name="pb_dossier">Dossier de rangement introuvable</string>
+    <string name="pb_dossier_texte">«\u00A0%1$s\u00A0» n\'est plus dans ta boîte mail. Choisis un autre dossier, ou recrée-le dans ta messagerie.</string>
+    <string name="pb_rangement">Rangement refusé</string>
+    <string name="pb_rangement_texte">Le serveur n\'a pas voulu ranger des mails dans «\u00A0%1$s\u00A0». Vérifie que ta boîte n\'est pas pleine, ou choisis un autre dossier.</string>
+    <string name="pb_rangement_intact">Les mails concernés restent dans ta boîte de réception.</string>
+    <string name="notif_toucher_verifier">Touche pour vérifier.</string>
+    <plurals name="couper_deja">
+        <item quantity="one">Ranger aussi %1$d démarchage déjà repéré</item>
+        <item quantity="many">Ranger aussi les %1$d déjà repérés</item>
+        <item quantity="other">Ranger aussi les %1$d déjà repérés</item>
+    </plurals>
+    <!-- Jamais affiché pour zéro mail. -->
+    <plurals name="couper_deja_sinon" tools:ignore="ImpliedQuantity">
+        <item quantity="one">Sinon, il reste où il est.</item>
+        <item quantity="many">Sinon, ils restent où ils sont.</item>
+        <item quantity="other">Sinon, ils restent où ils sont.</item>
+    </plurals>
+    <plurals name="notif_verifier">
+        <item quantity="one">%1$d mail à vérifier</item>
+        <item quantity="many">%1$d mails à vérifier</item>
+        <item quantity="other">%1$d mails à vérifier</item>
+    </plurals>
+    <plurals name="notif_ranges">
+        <item quantity="one">%1$d démarchage rangé</item>
+        <item quantity="many">%1$d démarchages rangés</item>
+        <item quantity="other">%1$d démarchages rangés</item>
     </plurals>
 </resources>
