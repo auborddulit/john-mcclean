@@ -120,7 +120,7 @@ fun PanneauModeTest(modele: MailsViewModel, onFermer: () -> Unit) {
     }
 }
 
-/** La certitude demandée à l'IA. Maquette : 09-etape-6-certitude.png. */
+/** La certitude demandée à l'IA. Maquette : 09-etape-6-b-*.png, écran 9. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PanneauCertitude(modele: MailsViewModel, onFermer: () -> Unit) {
