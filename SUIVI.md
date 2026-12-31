@@ -143,3 +143,9 @@ Choix techniques :
 - MailCleaner accepte-t-il plusieurs domaines collés d'un coup ?
 - Quelles offres sont utiles à l'utilisateur ? La réponse va dans l'app, jamais
   dans ce dépôt.
+
+## Palette Conflent (31/12/2026)
+- L'utilisateur a changé les six accents du kit pour toutes ses apps : Grenat,
+  Abricot, Genêt, Sapin, Torrent, Gentiane. Un choix déjà fait devient celui qui
+  le remplace (Prune → Grenat, Sarcelle → Torrent…). L'icône garde sa sarcelle.
+- Les images de `maquettes/` montrent encore l'ancienne palette.
