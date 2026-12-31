@@ -4,9 +4,11 @@
 
 ### Français
 - Six nouvelles couleurs d'accent, inspirées du Conflent : Grenat, Abricot, Genêt, Sapin, Torrent et Gentiane. La couleur que tu avais choisie devient celle qui la remplace.
+- Nouvelle icône : le même dessin au trait, sur fond gris-bleu, dans le style commun à toutes mes applis.
 
 ### English
 - Six new accent colours, inspired by the Conflent valley: Garnet, Apricot, Broom, Fir, Torrent and Gentian. The colour you had chosen becomes the one that replaces it.
+- New icon: the same line drawing, on a grey-blue background, in the style shared by all my apps.
 
 ## 0.1 — 2026-12-26 · étape 6
 
