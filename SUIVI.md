@@ -18,7 +18,8 @@
 - [ ] 10. Notifications des vrais mails (facultatif)
 
 ## Décisions prises
-- Nom : John McClean. Icône : une enveloppe et un balai.
+- Nom : John McClean. Icône : la tour (une lettre en forme de
+  gratte-ciel qui sort d'une enveloppe). Elle remplace le balai depuis le 2026-12-31.
 - L'app n'envoie rien, ne supprime rien et démarre en mode test.
 - Un seul compte surveillé pour commencer, toutes les 15 min.
 - Tri quotidien par Claude Haiku. Consignes améliorées de temps en temps avec
