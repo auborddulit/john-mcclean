@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Icône de l'app : l'enveloppe en blanc, le balai en sarcelle, sans aplat. Dessin de branding/arcticons/john_mcclean.svg (grille de 48), réduit pour tenir dans la zone sûre, même en rond. -->
+<!-- Fabriqué par kit-graphisme-app/outils/icones.py : ne pas modifier à la main. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
@@ -10,46 +10,40 @@
         android:scaleY="1.25"
         android:translateX="24"
         android:translateY="24">
-        <!-- Enveloppe -->
         <path
-            android:pathData="M7.5 15.5H26.5A3 3 0 0 1 29.5 18.5V32.5A3 3 0 0 1 26.5 35.5H7.5A3 3 0 0 1 4.5 32.5V18.5A3 3 0 0 1 7.5 15.5Z"
-            android:strokeColor="#FFFFFF"
-            android:strokeWidth="1.35"
+            android:pathData="M 7.872 16.411 H 25.897 A 2.846 2.846 0 0 1 28.743 19.257 V 32.539 A 2.846 2.846 0 0 1 25.897 35.385 H 7.872 A 2.846 2.846 0 0 1 5.026 32.539 V 19.257 A 2.846 2.846 0 0 1 7.872 16.411 Z"
+            android:strokeColor="#14181A"
+            android:strokeWidth="1.6"
             android:strokeLineCap="round"
             android:strokeLineJoin="round" />
-        <!-- Rabat -->
         <path
-            android:pathData="M5.5 17.5L17 27L28.5 17.5"
-            android:strokeColor="#FFFFFF"
-            android:strokeWidth="1.35"
+            android:pathData="M 5.975 18.308 L 16.885 27.32 L 27.795 18.308"
+            android:strokeColor="#14181A"
+            android:strokeWidth="1.6"
             android:strokeLineCap="round"
             android:strokeLineJoin="round" />
-        <!-- Trait du sol -->
         <path
-            android:pathData="M8.5 41.5H27.5"
-            android:strokeColor="#FFFFFF"
-            android:strokeWidth="1.35"
+            android:pathData="M 37.282 6.924 V 25.897"
+            android:strokeColor="#14181A"
+            android:strokeWidth="1.6"
             android:strokeLineCap="round"
             android:strokeLineJoin="round" />
-        <!-- Manche -->
         <path
-            android:pathData="M38.5 5.5V25.5"
-            android:strokeColor="#4FD1C1"
-            android:strokeWidth="1.35"
+            android:pathData="M 33.487 25.897 H 41.076 L 42.974 39.179 H 31.589 Z"
+            android:strokeColor="#14181A"
+            android:strokeWidth="1.6"
             android:strokeLineCap="round"
             android:strokeLineJoin="round" />
-        <!-- Balai -->
         <path
-            android:pathData="M34.5 25.5H42.5L44.5 39.5H32.5Z"
-            android:strokeColor="#4FD1C1"
-            android:strokeWidth="1.35"
+            android:pathData="M 35.574 33.487 L 35.1 39.179 M 38.989 33.487 L 39.464 39.179"
+            android:strokeColor="#14181A"
+            android:strokeWidth="1.6"
             android:strokeLineCap="round"
             android:strokeLineJoin="round" />
-        <!-- Poils -->
         <path
-            android:pathData="M36.7 33.5L36.2 39.5M40.3 33.5L40.8 39.5"
-            android:strokeColor="#4FD1C1"
-            android:strokeWidth="1.35"
+            android:pathData="M 8.821 41.076 H 26.846"
+            android:strokeColor="#14181A"
+            android:strokeWidth="1.6"
             android:strokeLineCap="round"
             android:strokeLineJoin="round" />
     </group>
