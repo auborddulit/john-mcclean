@@ -57,15 +57,15 @@ class PremierLancementTest {
     fun `le theme et la couleur choisis restent apres une fermeture`() {
         regle.onNodeWithContentDescription("Réglages").performClick()
         regle.onNodeWithText("Sombre").performScrollTo().performClick()
-        regle.onNodeWithContentDescription("Prune").performScrollTo().performClick()
+        regle.onNodeWithContentDescription("Grenat").performScrollTo().performClick()
 
         val preferences = Preferences(regle.activity)
         assertEquals(ModeTheme.SOMBRE, preferences.theme)
-        assertEquals(Accent.PRUNE, preferences.accent)
+        assertEquals(Accent.GRENAT, preferences.accent)
 
         regle.activityRule.scenario.recreate()
         regle.onNodeWithText("Sombre").assertIsSelected()
-        regle.onNodeWithContentDescription("Prune").assertIsSelected()
+        regle.onNodeWithContentDescription("Grenat").assertIsSelected()
     }
 
     @Test

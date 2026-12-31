@@ -128,7 +128,7 @@ class Rappel(
         )
         val notification = NotificationCompat.Builder(contexte, CANAL)
             .setSmallIcon(R.drawable.ic_trait)
-            .setColor(ContextCompat.getColor(contexte, KitR.color.kit_sarcelle))
+            .setColor(ContextCompat.getColor(contexte, KitR.color.kit_torrent))
             .setContentTitle(titre).setContentText(texte)
             .setStyle(NotificationCompat.BigTextStyle().bigText(texte))
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
