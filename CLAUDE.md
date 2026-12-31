@@ -18,8 +18,9 @@ avant le guide ; signaler toute contradiction au lieu de trancher seul.
 - Tutoiement ; anglais dans `values/`, français dans `values-fr/`.
 - Aucun code couleur dans les écrans. Un bandeau, jamais de toast.
 - Aucun service Google : l'app doit marcher sur CalyxOS.
-- Icône : une enveloppe et un balai, au trait. Ne pas reprendre le
-  personnage, l'acteur, le logo ni les images du film Die Hard.
+- Icône : une lettre en forme de gratte-ciel qui sort d'une enveloppe, au
+  trait. Ne pas reprendre le personnage, l'acteur, le logo ni les images du
+  film Die Hard.
 
 ## Façon de travailler
 L'utilisateur n'est pas développeur. Claude Code écrit tout le code ;

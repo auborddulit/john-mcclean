@@ -11,37 +11,31 @@
         android:translateX="24"
         android:translateY="24">
         <path
-            android:pathData="M 7.872 16.411 H 25.897 A 2.846 2.846 0 0 1 28.743 19.257 V 32.539 A 2.846 2.846 0 0 1 25.897 35.385 H 7.872 A 2.846 2.846 0 0 1 5.026 32.539 V 19.257 A 2.846 2.846 0 0 1 7.872 16.411 Z"
+            android:pathData="M 15.5 25.5 H 9.5 A 3 3 0 0 0 6.5 28.5 V 40.5 A 3 3 0 0 0 9.5 43.5 H 38.5 A 3 3 0 0 0 41.5 40.5 V 28.5 A 3 3 0 0 0 38.5 25.5 H 32.5"
             android:strokeColor="#14181A"
             android:strokeWidth="1.6"
             android:strokeLineCap="round"
             android:strokeLineJoin="round" />
         <path
-            android:pathData="M 5.975 18.308 L 16.885 27.32 L 27.795 18.308"
+            android:pathData="M 7.4 26.4 L 22.2 36.8 A 3.2 3.2 0 0 0 25.8 36.8 L 40.6 26.4"
             android:strokeColor="#14181A"
             android:strokeWidth="1.6"
             android:strokeLineCap="round"
             android:strokeLineJoin="round" />
         <path
-            android:pathData="M 37.282 6.924 V 25.897"
+            android:pathData="M 15.5 32 V 12.5 H 18.5 V 8.5 H 29.5 V 12.5 H 32.5 V 32"
             android:strokeColor="#14181A"
             android:strokeWidth="1.6"
             android:strokeLineCap="round"
             android:strokeLineJoin="round" />
         <path
-            android:pathData="M 33.487 25.897 H 41.076 L 42.974 39.179 H 31.589 Z"
+            android:pathData="M 24 8.5 V 4.5 M 18.5 12.5 H 29.5"
             android:strokeColor="#14181A"
             android:strokeWidth="1.6"
             android:strokeLineCap="round"
             android:strokeLineJoin="round" />
         <path
-            android:pathData="M 35.574 33.487 L 35.1 39.179 M 38.989 33.487 L 39.464 39.179"
-            android:strokeColor="#14181A"
-            android:strokeWidth="1.6"
-            android:strokeLineCap="round"
-            android:strokeLineJoin="round" />
-        <path
-            android:pathData="M 8.821 41.076 H 26.846"
+            android:pathData="M 19.5 16.5 H 28.5 M 19.5 20.5 H 28.5 M 19.5 24.5 H 28.5 M 19.5 28.5 H 28.5"
             android:strokeColor="#14181A"
             android:strokeWidth="1.6"
             android:strokeLineCap="round"

@@ -1,5 +1,13 @@
 # Journal des changements · Changelog
 
+## 0.1 — 2026-12-31 · icône
+
+### Français
+- Nouvelle icône : une lettre en forme de gratte-ciel qui sort de son enveloppe. Elle remplace l'enveloppe et le balai.
+
+### English
+- New icon: a letter shaped like a skyscraper, coming out of its envelope. It replaces the envelope and broom.
+
 ## 0.1 — 2026-12-31 · couleurs
 
 ### Français
